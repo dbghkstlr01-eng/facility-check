@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>시설관리 점검 & 인수인계 시스템</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter { animation: fadeSlideIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Action Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+            <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">시설관리 점검 &amp; 인수인계 시스템</h1>
+            <p class="text-xs text-slate-400 truncate">17개 표준 점검 항목 · 월간 계획표 연동 · 교대 인수인계</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            id="btnWebhookModal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+          >
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">연동 URL 설정</span>
+            <span id="webhookStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          </button>
+          <button
+            id="btnResetModal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+          >
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">초기화 / 샘플</span>
+          </button>
+          <button
+            id="btnCopyReportTop"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition"
+          >
+            <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i>
+            <span>일일 보고서 복사</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Date, Worker & Shift Bar -->
+      <div class="mt-3 pt-2.5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+          <label for="inputDate" class="text-slate-400 shrink-0">점검일자</label>
+          <input
+            id="inputDate"
+            type="date"
+            class="bg-transparent text-white font-semibold w-full focus:outline-none cursor-pointer"
+          />
+        </div>
+        <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+          <label for="inputInspector" class="text-slate-400 shrink-0">근무자명</label>
+          <input
+            id="inputInspector"
+            type="text"
+            placeholder="이름 입력 (자동저장)"
+            class="bg-transparent text-white font-semibold w-full focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1"
+          />
+        </div>
+        <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+          <label for="selectShift" class="text-slate-400 shrink-0">근무조</label>
+          <select id="selectShift" class="bg-transparent text-white font-semibold w-full focus:outline-none cursor-pointer">
+            <option value="주간" class="bg-slate-800">주간</option>
+            <option value="야간" class="bg-slate-800">야간</option>
+            <option value="당직" class="bg-slate-800">당직</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Main App Navigation Tabs -->
+      <nav class="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-main-tab="inspect" class="main-tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-50 text-slate-900">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>일일 점검 &amp; 인수인계</span>
+        </button>
+        <button type="button" data-main-tab="plan" class="main-tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>월간 계획표 업로드</span>
+          <span id="planActiveBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded bg-blue-500 text-white">적용중</span>
+        </button>
+        <button type="button" data-main-tab="records" class="main-tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <i data-lucide="table-2" class="w-4 h-4"></i>
+          <span>누적 기록 &amp; 출력</span>
+          <span id="recordsCountBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-700 text-slate-200">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 space-y-5">
+
+    <!-- ==================== TAB 1: 일일 점검 & 인수인계 ==================== -->
+    <section id="tab-inspect" class="space-y-5">
+
+      <!-- Prominent Previous Shift Handover Panel -->
+      <div class="bg-white rounded-2xl shadow-sm border border-amber-200 overflow-hidden">
+        <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
+            <h2 class="text-sm font-bold text-amber-950">이전 근무자 인수인계 확인</h2>
+            <span id="openHandoverBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">미조치 0건</span>
+          </div>
+          <button
+            id="btnToggleCompletedHandovers"
+            type="button"
+            class="text-xs font-medium text-amber-800 hover:text-amber-950 underline underline-offset-2"
+          >
+            완료 내역 포함 보기
+          </button>
+        </div>
+        <div id="handoverPanelList" class="divide-y divide-slate-100">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Summary Bar & View Mode Toggle -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="progressPercent" class="text-2xl sm:text-3xl font-bold text-slate-900">0%</span>
+              <span id="progressCountText" class="text-sm text-slate-500">0 / 0 항목 완료</span>
+            </div>
+            <p id="scheduleInfoText" class="text-xs text-blue-600 font-medium mt-0.5"></p>
+          </div>
+
+          <!-- View Mode Toggle & Mark All Normal -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button
+                id="btnModeScheduled"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+              >
+                오늘 예정 항목만 보기
+              </button>
+              <button
+                id="btnModeAll"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+              >
+                전체 17개 항목 보기
+              </button>
+            </div>
+            <button
+              id="btnMarkAllNormal"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition active:scale-[0.98]"
+            >
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+              <span>전체 정상</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mini Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="barNormal" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="barCaution" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
+          <div id="barIssue" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Compact KPI Counts -->
+        <div class="grid grid-cols-4 gap-2 text-center text-xs">
+          <div class="rounded-lg bg-emerald-50 border border-emerald-100 py-1.5 px-2">
+            <span class="text-emerald-700 font-medium">정상</span>
+            <p id="countNormal" class="text-base font-bold text-emerald-900">0</p>
+          </div>
+          <div class="rounded-lg bg-amber-50 border border-amber-100 py-1.5 px-2">
+            <span class="text-amber-700 font-medium">주의</span>
+            <p id="countCaution" class="text-base font-bold text-amber-900">0</p>
+          </div>
+          <div class="rounded-lg bg-rose-50 border border-rose-100 py-1.5 px-2">
+            <span class="text-rose-700 font-medium">이상</span>
+            <p id="countIssue" class="text-base font-bold text-rose-900">0</p>
+          </div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 py-1.5 px-2">
+            <span class="text-slate-600 font-medium">미점검</span>
+            <p id="countPending" class="text-base font-bold text-slate-900">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist Cards -->
+      <div id="checklistContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Bottom Handover Memo & Save/Submit Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="message-square-plus" class="w-5 h-5 text-blue-600"></i>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">다음 근무자 전달 메모</h3>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <select id="nextMemoPriority" class="sm:col-span-2 px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="보통" selected>보통</option>
+            <option value="중요">중요</option>
+            <option value="긴급">긴급</option>
+          </select>
+          <input
+            id="nextMemoInput"
+            type="text"
+            placeholder="다음 근무자에게 전달할 특이사항이나 조치 요청 내용을 입력하세요 (선택)"
+            class="sm:col-span-10 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
+          <button
+            id="btnCopyReportBottom"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
+          >
+            <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+            <span>일일 보고서 복사</span>
+          </button>
+          <button
+            id="btnSaveAndSubmit"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98]"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>점검 저장 &amp; 인수인계 등록</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 월간 계획표 업로드 ==================== -->
+    <section id="tab-plan" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">월간 점검 계획표 업로드</h2>
+            <p class="text-xs text-slate-500 mt-0.5">엑셀/CSV 계획표를 올리면 해당 날짜에 예정된 항목만 자동으로 필터링됩니다.</p>
+          </div>
+          <button
+            id="btnDownloadPlanTemplate"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>계획표 양식(.xlsx) 다운로드</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Excel / CSV Upload -->
+          <label class="cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 p-5 flex flex-col items-center justify-center text-center transition">
+            <div class="w-11 h-11 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2">
+              <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-emerald-950">엑셀 / CSV 계획표 업로드</p>
+            <p class="text-xs text-emerald-700 mt-1">.xlsx, .csv (달력형 업무일정표 &amp; 매트릭스 템플릿 모두 자동 인식)</p>
+            <input id="inputPlanExcel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+
+          <!-- Photo / Image Upload -->
+          <label class="cursor-pointer rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 p-5 flex flex-col items-center justify-center text-center transition">
+            <div class="w-11 h-11 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+              <i data-lucide="image" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-blue-950">사진 파일 계획표 업로드 (참조용)</p>
+            <p class="text-xs text-blue-700 mt-1">.jpg, .png, .webp (화면에 띄워두고 아래 체크박스로 빠르게 지정)</p>
+            <input id="inputPlanImage" type="file" accept=".jpg,.jpeg,.png,.webp,image/*" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+          <span id="planSummaryStatus" class="font-medium text-slate-600"></span>
+          <div class="flex items-center gap-3">
+            <button id="btnRestoreDefaultPlan" type="button" class="text-blue-600 hover:underline font-medium">기본값으로 복원</button>
+            <button id="btnClearPlan" type="button" class="text-rose-600 hover:underline font-medium">계획표 초기화</button>
+          </div>
+        </div>
+        <div id="planParseNotice" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 space-y-1"></div>
+      </div>
+
+      <!-- Uploaded Photo Viewer + Fast Mapper -->
+      <div id="planImageWrapper" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">업로드된 월간 계획표 사진 (참조용)</h3>
+            <p class="text-xs text-slate-500">사진은 자동 문자 인식(OCR) 대신 화면에 선명하게 유지됩니다. 보면서 아래에서 해당 날짜의 점검 항목을 빠르게 체크하세요.</p>
+          </div>
+          <button id="btnRemovePlanImage" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100">사진 지우기</button>
+        </div>
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-100 max-h-[420px] flex items-center justify-center">
+          <img id="planImagePreview" alt="업로드된 월간 계획표 사진" class="max-w-full max-h-[420px] object-contain" />
+        </div>
+      </div>
+
+      <!-- Day-by-Day Quick Checkbox Mapper -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <label for="mapperDaySelect" class="text-sm font-bold text-slate-900 shrink-0">날짜 선택:</label>
+            <select id="mapperDaySelect" class="px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <span class="text-xs text-slate-500">이 날짜에 점검할 항목 선택</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnMapperSelectAll" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">전체 선택</button>
+            <button id="btnMapperClearDay" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">선택 해제</button>
+          </div>
+        </div>
+        <div id="mapperCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 누적 기록 & 출력 ==================== -->
+    <section id="tab-records" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">누적 점검 기록 조회 및 엑셀 출력</h2>
+            <p class="text-xs text-slate-500 mt-0.5">항목·상태·기간별로 필터링해 필요한 데이터만 엑셀(.xlsx)로 내려받으세요.</p>
+          </div>
+          <button
+            id="btnExportRecordsExcel"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98]"
+          >
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>선택 항목 엑셀(.xlsx) 다운로드</span>
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+          <div>
+            <label for="filterItem" class="block font-semibold text-slate-600 mb-1">항목 (1~17)</label>
+            <select id="filterItem" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label for="filterStatus" class="block font-semibold text-slate-600 mb-1">상태</label>
+            <select id="filterStatus" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="all">전체 상태</option>
+              <option value="주의이상">주의 + 이상만</option>
+              <option value="정상">정상</option>
+              <option value="주의">주의</option>
+              <option value="이상">이상</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterStartDate" class="block font-semibold text-slate-600 mb-1">시작일</label>
+            <input id="filterStartDate" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="filterEndDate" class="block font-semibold text-slate-600 mb-1">종료일</label>
+            <input id="filterEndDate" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="filteredRecordCount">조회 결과: 0건</span>
+          <button id="btnClearFilters" type="button" class="text-blue-600 hover:underline font-medium">필터 초기화</button>
+        </div>
+      </div>
+
+      <!-- Records Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">일자</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">근무자/조</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap">항목</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap text-center">상태</th>
+                <th class="px-3 py-2.5 font-semibold">비고 / 코멘트</th>
+                <th class="px-3 py-2.5 font-semibold whitespace-nowrap text-center">조치상태</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Webhook URL Settings Modal -->
+  <div id="modalWebhook" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">구글 시트 연동 URL 설정 (선택)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Apps Script 웹 앱 URL을 등록하면 저장 시 시트에도 자동 전송됩니다.</p>
+        </div>
+        <button id="btnCloseWebhookModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="formWebhook" class="space-y-3">
+        <input
+          id="inputWebhookUrl"
+          type="url"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <div class="flex items-center justify-between">
+          <button id="btnClearWebhookUrl" type="button" class="text-xs text-rose-600 hover:underline font-medium">URL 삭제</button>
+          <div class="flex items-center gap-2">
+            <button id="btnCancelWebhook" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reset / Sample Data Modal -->
+  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">데이터 초기화 / 샘플</h3>
+          <p class="text-xs text-slate-500 mt-0.5">테스트용 샘플을 복원하거나 현재 점검 상태를 초기화합니다.</p>
+        </div>
+        <button id="btnCloseResetModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-2.5">
+        <button id="btnLoadSample" type="button" class="w-full text-left p-3.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-50 transition">
+          <p class="text-sm font-bold text-blue-950">테스트 샘플 데이터 불러오기</p>
+          <p class="text-xs text-blue-700 mt-0.5">실제 12월 업무일정표에 테스트용 점검 체크·인수인계 샘플을 채웁니다.</p>
+        </button>
+        <button id="btnClearDraft" type="button" class="w-full text-left p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-50 transition">
+          <p class="text-sm font-bold text-amber-950">현재 입력 중인 점검표만 비우기</p>
+          <p class="text-xs text-amber-700 mt-0.5">누적 기록과 월간 계획표는 유지하고 현재 체크 상태만 초기화합니다.</p>
+        </button>
+        <button id="btnClearAllData" type="button" class="w-full text-left p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-50 transition">
+          <p class="text-sm font-bold text-rose-950">전체 데이터 초기화 (기록·인수인계 비우기)</p>
+          <p class="text-xs text-rose-700 mt-0.5">누적 기록과 인수인계 내역을 모두 삭제하고 기본 12월 일정표 상태로 초기화합니다.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Handover Comment Modal -->
+  <div id="modalHandoverComment" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3">
+      <div class="flex items-start justify-between">
+        <h3 class="text-base font-bold text-slate-900">인수인계 조치 내용 / 담당자 기록</h3>
+        <button id="btnCloseHoCommentModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="formHoComment" class="space-y-3">
+        <input id="hoCommentTargetId" type="hidden" />
+        <div>
+          <label for="hoCommentAssignee" class="block text-xs font-semibold text-slate-600 mb-1">담당/확인자</label>
+          <input id="hoCommentAssignee" type="text" placeholder="예: 홍길동 주임" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label for="hoCommentText" class="block text-xs font-semibold text-slate-600 mb-1">조치 내용</label>
+          <textarea id="hoCommentText" rows="3" placeholder="조치 진행 상황 또는 완료 내용을 입력하세요..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="btnCancelHoComment" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      // [관리자 설정] Google Apps Script 웹 앱 배포 후 아래에 URL을 넣으면
+      // 팀원들이 별도 설정 없이 시트로도 자동 제출할 수 있습니다.
+      const DEFAULT_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby5433sDq78RErdcvqAzWmJj0syFMc5UoLh682Kb9sn39FG9reFVEi71zIadhrQ7cI/exec';
+
+      // [기본 내장] 실제 12월 업무일정표.xlsx 파싱 결과 (총 20일, 27개 점검 매핑)
+      // 새 PC/모바일 브라우저에서 처음 열어도 가짜 샘플 대신 실제 12월 일정이 자동 적용됩니다.
+      const DEFAULT_PLAN_NAME = '12월 업무일정표 (기본 내장)';
+      const DEFAULT_MONTHLY_PLAN = {
+        "2": [5], "3": [15], "4": [11], "6": [17], "7": [16],
+        "8": [2, 14], "9": [3, 5], "10": [15], "13": [3], "14": [12],
+        "15": [6, 7], "16": [4], "17": [1, 10, 15], "18": [8, 11],
+        "20": [17], "21": [16], "24": [15], "28": [12], "30": [11], "31": [9, 15]
+      };
+      const DEFAULT_PLAN_UNMATCHED = {
+        "1": ["에너지검침"],
+        "2": ["공조기 프리필터 교체"],
+        "3": ["공조기 프리필터 세척"],
+        "4": ["방재실 청소", "기계실 방제 작업"],
+        "7": ["펌프교번", "F&F 전직원 소방훈련", "(퇴근시간 대피훈련)"],
+        "10": ["난방설비(보일러) 점검"],
+        "11": ["기계실 바닥 청소(방제)", "제설장비 및 제설제 점검"],
+        "14": ["펌프교번"],
+        "18": ["기계실 장비 청소(방제)"],
+        "21": ["펌프교번"],
+        "22": ["배수로/배수구 점검", "태양광, 연료전지 설비 점검"],
+        "23": ["배수펌프 점검", "무정전 전원장치 점검"],
+        "24": ["비상발전기 무부하운전", "성탄절 연휴대비 시설물점검"],
+        "25": ["성탄절 (공휴일)"],
+        "28": ["펌프교번"],
+        "29": ["각층 분전반 누설전류 점검"],
+        "30": ["각층 분전반 누설전류 점검"],
+        "31": ["연말연시 대비 시설물점검"]
+      };
+
+      const STORAGE_KEY = 'facility_v6_state';
+      const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
+
+      const ITEMS = [
+        { id: 1, name: '건물내 급, 배기휀 점검' },
+        { id: 2, name: '소화기 점검' },
+        { id: 3, name: '조명 점검' },
+        { id: 4, name: '방화문, 시스템도어 점검' },
+        { id: 5, name: '타이머 점검' },
+        { id: 6, name: '유수검지장치실 점검' },
+        { id: 7, name: '방화스크린 점검' },
+        { id: 8, name: '정화조실 점검' },
+        { id: 9, name: '저수조 점검' },
+        { id: 10, name: '소화전 점검' },
+        { id: 11, name: '동파취약지역 점검' },
+        { id: 12, name: '공조실 점검' },
+        { id: 13, name: '기타 점검' },
+        { id: 14, name: '배관 열선 및 보온상태 점검' },
+        { id: 15, name: '가스정압기 점검' },
+        { id: 16, name: '화장실(남) 시설물 점검' },
+        { id: 17, name: '화장실(여) 시설물 점검' }
+      ];
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function nowHM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function cloneObj(obj) {
+        return JSON.parse(JSON.stringify(obj || {}));
+      }
+
+      // Fresh device/browser default state: uses the real embedded 12월 업무일정표, with NO fake handovers/records
+      function buildDefaultState() {
+        return {
+          inspector: '',
+          shift: '주간',
+          selectedDate: todayISO(),
+          viewMode: 'scheduled',
+          draft: {},
+          monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
+          planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+          planSourceName: DEFAULT_PLAN_NAME,
+          planImageDataUrl: '',
+          handovers: [],
+          records: []
+        };
+      }
+
+      // Explicit sample data only loaded when the user clicks "테스트 샘플 데이터 불러오기"
+      function buildSampleState() {
+        const t = todayISO();
+        return {
+          inspector: '홍길동',
+          shift: '주간',
+          selectedDate: t,
+          viewMode: 'scheduled',
+          draft: {
+            1: { status: '정상', note: '지하2층 팬 진동 및 벨트 양호' },
+            10: { status: '정상', note: '전층 옥내소화전 압력 양호' },
+            15: { status: '주의', note: '가스정압기 미세 압력 편차 확인 요망' }
+          },
+          monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
+          planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+          planSourceName: DEFAULT_PLAN_NAME,
+          planImageDataUrl: '',
+          handovers: [
+            {
+              id: 'ho-1',
+              createdAt: `${t} 10:20`,
+              author: '홍길동 (주간)',
+              targetItem: '15. 가스정압기 점검',
+              content: '[샘플] 정압기 압력계 수치 미세 변동 확인. 다음 근무조 재확인 요망.',
+              priority: '중요',
+              status: '미조치',
+              assignee: '',
+              comment: ''
+            }
+          ],
+          records: [
+            { id: 'rec-1', date: t, time: '09:10', worker: '홍길동', shift: '주간', itemId: 1, itemName: '건물내 급, 배기휀 점검', status: '정상', note: '[샘플] 팬 양호', handoverStatus: '', actionNote: '' },
+            { id: 'rec-2', date: t, time: '09:20', worker: '홍길동', shift: '주간', itemId: 10, itemName: '소화전 점검', status: '정상', note: '[샘플] 압력 양호', handoverStatus: '', actionNote: '' }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.draft && Array.isArray(p.handovers) && Array.isArray(p.records)) {
+              p.selectedDate = p.selectedDate || todayISO();
+              if (!p.monthlyPlan) {
+                p.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
+                p.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
+                p.planSourceName = DEFAULT_PLAN_NAME;
+              }
+              return p;
+            }
+          }
+        } catch (e) {}
+        return buildDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getWebhookUrl() {
+        try {
+          const v = localStorage.getItem(WEBHOOK_KEY);
+          if (v && v.trim()) return v.trim();
+        } catch (e) {}
+        return DEFAULT_SHEET_WEBHOOK_URL.trim();
+      }
+
+      function setWebhookUrl(u) {
+        try {
+          if (u && u.trim()) localStorage.setItem(WEBHOOK_KEY, u.trim());
+          else localStorage.removeItem(WEBHOOK_KEY);
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let activeTab = 'inspect';
+      let showCompletedHandovers = false;
+      let mapperDay = new Date(state.selectedDate || todayISO()).getDate() || 1;
+
+      const els = {
+        inputDate: document.getElementById('inputDate'),
+        inputInspector: document.getElementById('inputInspector'),
+        selectShift: document.getElementById('selectShift'),
+        webhookStatusDot: document.getElementById('webhookStatusDot'),
+        planActiveBadge: document.getElementById('planActiveBadge'),
+        recordsCountBadge: document.getElementById('recordsCountBadge'),
+        openHandoverBadge: document.getElementById('openHandoverBadge'),
+        handoverPanelList: document.getElementById('handoverPanelList'),
+        btnToggleCompletedHandovers: document.getElementById('btnToggleCompletedHandovers'),
+        progressPercent: document.getElementById('progressPercent'),
+        progressCountText: document.getElementById('progressCountText'),
+        scheduleInfoText: document.getElementById('scheduleInfoText'),
+        btnModeScheduled: document.getElementById('btnModeScheduled'),
+        btnModeAll: document.getElementById('btnModeAll'),
+        btnMarkAllNormal: document.getElementById('btnMarkAllNormal'),
+        barNormal: document.getElementById('barNormal'),
+        barCaution: document.getElementById('barCaution'),
+        barIssue: document.getElementById('barIssue'),
+        countNormal: document.getElementById('countNormal'),
+        countCaution: document.getElementById('countCaution'),
+        countIssue: document.getElementById('countIssue'),
+        countPending: document.getElementById('countPending'),
+        checklistContainer: document.getElementById('checklistContainer'),
+        nextMemoPriority: document.getElementById('nextMemoPriority'),
+        nextMemoInput: document.getElementById('nextMemoInput'),
+        btnSaveAndSubmit: document.getElementById('btnSaveAndSubmit'),
+        btnCopyReportTop: document.getElementById('btnCopyReportTop'),
+        btnCopyReportBottom: document.getElementById('btnCopyReportBottom'),
+        inputPlanExcel: document.getElementById('inputPlanExcel'),
+        inputPlanImage: document.getElementById('inputPlanImage'),
+        btnDownloadPlanTemplate: document.getElementById('btnDownloadPlanTemplate'),
+        planSummaryStatus: document.getElementById('planSummaryStatus'),
+        planParseNotice: document.getElementById('planParseNotice'),
+        btnRestoreDefaultPlan: document.getElementById('btnRestoreDefaultPlan'),
+        btnClearPlan: document.getElementById('btnClearPlan'),
+        planImageWrapper: document.getElementById('planImageWrapper'),
+        planImagePreview: document.getElementById('planImagePreview'),
+        btnRemovePlanImage: document.getElementById('btnRemovePlanImage'),
+        mapperDaySelect: document.getElementById('mapperDaySelect'),
+        btnMapperSelectAll: document.getElementById('btnMapperSelectAll'),
+        btnMapperClearDay: document.getElementById('btnMapperClearDay'),
+        mapperCheckboxes: document.getElementById('mapperCheckboxes'),
+        filterItem: document.getElementById('filterItem'),
+        filterStatus: document.getElementById('filterStatus'),
+        filterStartDate: document.getElementById('filterStartDate'),
+        filterEndDate: document.getElementById('filterEndDate'),
+        btnClearFilters: document.getElementById('btnClearFilters'),
+        filteredRecordCount: document.getElementById('filteredRecordCount'),
+        recordsTableBody: document.getElementById('recordsTableBody'),
+        btnExportRecordsExcel: document.getElementById('btnExportRecordsExcel'),
+        modalWebhook: document.getElementById('modalWebhook'),
+        btnWebhookModal: document.getElementById('btnWebhookModal'),
+        btnCloseWebhookModal: document.getElementById('btnCloseWebhookModal'),
+        btnCancelWebhook: document.getElementById('btnCancelWebhook'),
+        formWebhook: document.getElementById('formWebhook'),
+        inputWebhookUrl: document.getElementById('inputWebhookUrl'),
+        btnClearWebhookUrl: document.getElementById('btnClearWebhookUrl'),
+        modalReset: document.getElementById('modalReset'),
+        btnResetModal: document.getElementById('btnResetModal'),
+        btnCloseResetModal: document.getElementById('btnCloseResetModal'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        btnClearDraft: document.getElementById('btnClearDraft'),
+        btnClearAllData: document.getElementById('btnClearAllData'),
+        modalHandoverComment: document.getElementById('modalHandoverComment'),
+        btnCloseHoCommentModal: document.getElementById('btnCloseHoCommentModal'),
+        btnCancelHoComment: document.getElementById('btnCancelHoComment'),
+        formHoComment: document.getElementById('formHoComment'),
+        hoCommentTargetId: document.getElementById('hoCommentTargetId'),
+        hoCommentAssignee: document.getElementById('hoCommentAssignee'),
+        hoCommentText: document.getElementById('hoCommentText'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function esc(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, type = 'success') {
+        const el = document.createElement('div');
+        const map = {
+          success: 'bg-slate-900 text-white border-slate-700',
+          info: 'bg-blue-600 text-white border-blue-500',
+          warning: 'bg-amber-500 text-white border-amber-400',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+        el.className = `toast-enter pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium ${map[type] || map.success}`;
+        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-octagon' : type === 'warning' ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+        els.toastContainer.appendChild(el);
+        if (window.lucide) lucide.createIcons({ nodes: [el] });
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.2s';
+          setTimeout(() => el.remove(), 200);
+        }, 2800);
+      }
+
+      function getSelectedDayNum() {
+        const dt = state.selectedDate || todayISO();
+        const parts = dt.split('-');
+        return parts.length === 3 ? parseInt(parts[2], 10) : new Date().getDate();
+      }
+
+      function hasPlan() {
+        return state.monthlyPlan && Object.keys(state.monthlyPlan).some((k) => (state.monthlyPlan[k] || []).length > 0);
+      }
+
+      function getDisplayedItems() {
+        const day = getSelectedDayNum();
+        if (state.viewMode === 'scheduled' && hasPlan()) {
+          const ids = state.monthlyPlan[day] || [];
+          return ITEMS.filter((it) => ids.includes(it.id));
+        }
+        return ITEMS;
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+          const t = btn.getAttribute('data-main-tab');
+          const active = t === activeTab;
+          btn.className = `main-tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+            active ? 'bg-slate-50 text-slate-900' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+          }`;
+        });
+        document.getElementById('tab-inspect').classList.toggle('hidden', activeTab !== 'inspect');
+        document.getElementById('tab-plan').classList.toggle('hidden', activeTab !== 'plan');
+        document.getElementById('tab-records').classList.toggle('hidden', activeTab !== 'records');
+
+        els.planActiveBadge.classList.toggle('hidden', !hasPlan());
+        els.recordsCountBadge.textContent = state.records.length;
+      }
+
+      function renderHeader() {
+        els.inputDate.value = state.selectedDate || todayISO();
+        els.inputInspector.value = state.inspector || '';
+        els.selectShift.value = state.shift || '주간';
+        els.webhookStatusDot.className = `w-2 h-2 rounded-full ${getWebhookUrl() ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      }
+
+      function renderHandoverPanel() {
+        const openCount = state.handovers.filter((h) => h.status !== '완료').length;
+        els.openHandoverBadge.textContent = `미조치·조치중 ${openCount}건`;
+        els.btnToggleCompletedHandovers.textContent = showCompletedHandovers ? '미조치만 보기' : '완료 내역 포함 보기';
+
+        const list = showCompletedHandovers
+          ? state.handovers
+          : state.handovers.filter((h) => h.status !== '완료');
+
+        if (list.length === 0) {
+          els.handoverPanelList.innerHTML = `
+            <div class="p-4 text-center text-xs text-slate-500">
+              확인할 미조치 인수인계 사항이 없습니다.
+            </div>
+          `;
+          return;
+        }
+
+        const priCls = {
+          '긴급': 'bg-rose-100 text-rose-700 border-rose-200',
+          '중요': 'bg-amber-100 text-amber-800 border-amber-200',
+          '보통': 'bg-blue-100 text-blue-700 border-blue-200'
+        };
+        const nextStatus = { '미조치': '조치중', '조치중': '완료', '완료': '미조치' };
+        const stCls = {
+          '미조치': 'bg-rose-600 text-white border-rose-600',
+          '조치중': 'bg-amber-500 text-white border-amber-500',
+          '완료': 'bg-emerald-600 text-white border-emerald-600'
+        };
+
+        els.handoverPanelList.innerHTML = list.map((ho) => `
+          <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${ho.status === '완료' ? 'bg-slate-50 opacity-75' : 'bg-white'}">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 text-[11px] font-bold rounded border ${priCls[ho.priority] || priCls['보통']}">${esc(ho.priority)}</span>
+                <span class="text-xs font-bold text-slate-800">${esc(ho.targetItem || '공통 전달')}</span>
+                <span class="text-[11px] text-slate-400">${esc(ho.createdAt)} · ${esc(ho.author)}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-800 ${ho.status === '완료' ? 'line-through text-slate-500' : ''}">${esc(ho.content)}</p>
+              ${(ho.assignee || ho.comment) ? `<p class="text-[11px] text-blue-700 bg-blue-50 inline-block px-2 py-0.5 rounded">담당: ${esc(ho.assignee || '-')} · ${esc(ho.comment || '')}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-ho-action="cycle"
+                data-id="${ho.id}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${stCls[ho.status] || stCls['미조치']}"
+                title="클릭하여 상태 변경 (${nextStatus[ho.status]})"
+              >
+                ${esc(ho.status)}
+              </button>
+              <button
+                type="button"
+                data-ho-action="comment"
+                data-id="${ho.id}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+              >
+                조치 메모
+              </button>
+              <button
+                type="button"
+                data-ho-action="delete"
+                data-id="${ho.id}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 transition"
+              >
+                삭제
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderChecklistAndDashboard() {
+        const day = getSelectedDayNum();
+        const planActive = hasPlan();
+        const displayed = getDisplayedItems();
+
+        els.btnModeScheduled.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          state.viewMode === 'scheduled' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+        }`;
+        els.btnModeAll.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          state.viewMode === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+        }`;
+
+        if (state.viewMode === 'scheduled' && planActive) {
+          const extra = (state.planUnmatched && state.planUnmatched[day]) || [];
+          const extraTxt = extra.length ? ` · 기타 일정: ${extra.join(', ')}` : '';
+          els.scheduleInfoText.textContent = `${day}일 예정 항목 ${displayed.length}개 표시 중 (${state.planSourceName || '월간 계획표'})${extraTxt}`;
+        } else if (planActive) {
+          els.scheduleInfoText.textContent = `전체 17개 항목 표시 중 (${day}일 예정: ${(state.monthlyPlan[day] || []).length}개)`;
+        } else {
+          els.scheduleInfoText.textContent = '월간 계획표 미등록 — 전체 17개 항목 표시 중';
+        }
+
+        let normal = 0, caution = 0, issue = 0;
+        displayed.forEach((it) => {
+          const st = (state.draft[it.id] || {}).status;
+          if (st === '정상') normal++;
+          else if (st === '주의') caution++;
+          else if (st === '이상') issue++;
+        });
+        const total = displayed.length;
+        const done = normal + caution + issue;
+        const pending = total - done;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        els.progressPercent.textContent = `${pct}%`;
+        els.progressCountText.textContent = `${done} / ${total} 항목 완료`;
+        els.barNormal.style.width = total ? `${(normal / total) * 100}%` : '0%';
+        els.barCaution.style.width = total ? `${(caution / total) * 100}%` : '0%';
+        els.barIssue.style.width = total ? `${(issue / total) * 100}%` : '0%';
+        els.countNormal.textContent = normal;
+        els.countCaution.textContent = caution;
+        els.countIssue.textContent = issue;
+        els.countPending.textContent = pending;
+
+        if (displayed.length === 0) {
+          els.checklistContainer.innerHTML = `
+            <div class="p-8 text-center">
+              <p class="text-sm font-semibold text-slate-700">${day}일에 예정된 점검 항목이 없습니다.</p>
+              <p class="text-xs text-slate-500 mt-1">상단의 [전체 17개 항목 보기]를 누르거나 [월간 계획표 업로드] 탭에서 항목을 선택하세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        els.checklistContainer.innerHTML = displayed.map((it) => {
+          const entry = state.draft[it.id] || { status: '', note: '' };
+          const borderL = entry.status === '정상' ? 'border-l-4 border-l-emerald-500'
+            : entry.status === '주의' ? 'border-l-4 border-l-amber-400 bg-amber-50/20'
+            : entry.status === '이상' ? 'border-l-4 border-l-rose-500 bg-rose-50/25'
+            : 'border-l-4 border-l-transparent';
+
+          return `
+            <div class="p-3.5 sm:p-4 transition ${borderL}">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${it.id}</span>
+                  <p class="text-sm font-bold text-slate-900">${esc(it.name)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${['정상', '주의', '이상'].map((st) => {
+                    const active = entry.status === st;
+                    const cls = st === '정상'
+                      ? (active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50')
+                      : st === '주의'
+                      ? (active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50')
+                      : (active ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50');
+                    return `<button type="button" data-item-status="${st}" data-item-id="${it.id}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition active:scale-95 ${cls}">${st}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="mt-2">
+                <input
+                  type="text"
+                  data-item-note="${it.id}"
+                  value="${esc(entry.note)}"
+                  placeholder="비고 / 코멘트 입력 (수치, 위치, 특이사항 등)"
+                  class="w-full px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                />
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPlanTab() {
+        const scheduledDayKeys = Object.keys(state.monthlyPlan || {}).filter((k) => (state.monthlyPlan[k] || []).length > 0);
+        const scheduledDays = scheduledDayKeys.length;
+        const totalMappedCount = scheduledDayKeys.reduce((acc, k) => acc + (state.monthlyPlan[k] || []).length, 0);
+        els.planSummaryStatus.textContent = scheduledDays > 0
+          ? `현재 적용됨: ${state.planSourceName || '사용자 지정 계획표'} — 총 ${scheduledDays}일, ${totalMappedCount}개 점검 매핑됨`
+          : '등록된 월간 계획표가 없습니다.';
+
+        const dayUnmatched = (state.planUnmatched && state.planUnmatched[mapperDay]) || [];
+        if (dayUnmatched.length > 0) {
+          els.planParseNotice.classList.remove('hidden');
+          els.planParseNotice.innerHTML = `<p class="font-bold">선택한 ${mapperDay}일의 미매핑 업무 (17개 표준 항목 외 참고):</p><p>${dayUnmatched.map((t) => esc(t)).join(' · ')}</p>`;
+        } else {
+          els.planParseNotice.classList.add('hidden');
+          els.planParseNotice.innerHTML = '';
+        }
+
+        if (state.planImageDataUrl) {
+          els.planImageWrapper.classList.remove('hidden');
+          els.planImagePreview.src = state.planImageDataUrl;
+        } else {
+          els.planImageWrapper.classList.add('hidden');
+        }
+
+        if (!els.mapperDaySelect.options.length) {
+          let opts = '';
+          for (let d = 1; d <= 31; d++) opts += `<option value="${d}">${d}일</option>`;
+          els.mapperDaySelect.innerHTML = opts;
+        }
+        els.mapperDaySelect.value = String(mapperDay);
+
+        const dayIds = (state.monthlyPlan && state.monthlyPlan[mapperDay]) || [];
+        els.mapperCheckboxes.innerHTML = ITEMS.map((it) => {
+          const checked = dayIds.includes(it.id);
+          return `
+            <label class="cursor-pointer flex items-center gap-2.5 p-2.5 rounded-xl border transition ${checked ? 'border-blue-300 bg-blue-50 text-blue-950' : 'border-slate-200 bg-slate-50/50 text-slate-700 hover:bg-slate-100'}">
+              <input type="checkbox" data-mapper-item="${it.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-blue-600 rounded" />
+              <span class="text-xs font-semibold">${it.id}. ${esc(it.name)}</span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      function renderRecordsTab() {
+        if (!els.filterItem.options.length) {
+          els.filterItem.innerHTML = `<option value="all">전체 17개 항목</option>` +
+            ITEMS.map((it) => `<option value="${it.id}">${it.id}. ${esc(it.name)}</option>`).join('');
+        }
+        const filtered = getFilteredRecords();
+        els.filteredRecordCount.textContent = `조회 결과: ${filtered.length}건`;
+
+        if (filtered.length === 0) {
+          els.recordsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">조건에 맞는 누적 기록이 없습니다.</td></tr>`;
+          return;
+        }
+
+        const badgeSt = {
+          '정상': 'bg-emerald-100 text-emerald-700',
+          '주의': 'bg-amber-100 text-amber-800',
+          '이상': 'bg-rose-100 text-rose-700'
+        };
+
+        els.recordsTableBody.innerHTML = filtered.map((r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 whitespace-nowrap text-slate-700">${esc(r.date)} <span class="text-slate-400 text-[11px]">${esc(r.time)}</span></td>
+            <td class="px-3 py-2 whitespace-nowrap text-slate-700">${esc(r.worker)} <span class="text-slate-400 text-[11px]">(${esc(r.shift)})</span></td>
+            <td class="px-3 py-2 font-medium text-slate-900 whitespace-nowrap">${r.itemId}. ${esc(r.itemName)}</td>
+            <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeSt[r.status] || 'bg-slate-100 text-slate-600'}">${esc(r.status)}</span></td>
+            <td class="px-3 py-2 text-slate-600">${esc(r.note || '-')}</td>
+            <td class="px-3 py-2 text-center whitespace-nowrap text-[11px] text-slate-600">${esc(r.handoverStatus || '-')}</td>
+          </tr>
+        `).join('');
+      }
+
+      function getFilteredRecords() {
+        const fItem = els.filterItem.value || 'all';
+        const fStatus = els.filterStatus.value || 'all';
+        const fStart = els.filterStartDate.value;
+        const fEnd = els.filterEndDate.value;
+
+        return state.records.filter((r) => {
+          if (fItem !== 'all' && String(r.itemId) !== fItem) return false;
+          if (fStatus === '주의이상' && r.status !== '주의' && r.status !== '이상') return false;
+          if (['정상', '주의', '이상'].includes(fStatus) && r.status !== fStatus) return false;
+          if (fStart && r.date < fStart) return false;
+          if (fEnd && r.date > fEnd) return false;
+          return true;
+        });
+      }
+
+      function generateReportText() {
+        const displayed = getDisplayedItems();
+        let normal = 0, caution = 0, issue = 0;
+        const abnormals = [];
+        displayed.forEach((it) => {
+          const e = state.draft[it.id] || {};
+          if (e.status === '정상') normal++;
+          else if (e.status === '주의') { caution++; abnormals.push(`[주의] ${it.id}. ${it.name}${e.note ? ' → ' + e.note : ''}`); }
+          else if (e.status === '이상') { issue++; abnormals.push(`[이상] ${it.id}. ${it.name}${e.note ? ' → ' + e.note : ''}`); }
+        });
+        const total = displayed.length;
+        const done = normal + caution + issue;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+
+        let lines = [
+          `[시설관리 점검 & 인수인계 보고]`,
+          `■ 일자: ${state.selectedDate} (${state.shift}조)`,
+          `■ 근무자: ${state.inspector || '-'}`,
+          `■ 점검현황: ${done}/${total}건 완료 (${pct}%) — 정상 ${normal} / 주의 ${caution} / 이상 ${issue}`,
+          ''
+        ];
+        lines.push(`[주의·이상 항목]`);
+        lines.push(abnormals.length ? abnormals.join('\n') : '- 특이사항 없음');
+        lines.push('');
+
+        const openHos = state.handovers.filter((h) => h.status !== '완료');
+        lines.push(`[인수인계 미조치·조치중 (${openHos.length}건)]`);
+        if (openHos.length === 0) lines.push('- 없음');
+        else openHos.forEach((h) => lines.push(`- [${h.status}/${h.priority}] ${h.targetItem}: ${h.content}`));
+
+        const nextMemo = els.nextMemoInput.value.trim();
+        if (nextMemo) {
+          lines.push('');
+          lines.push(`[다음 근무자 전달] ${nextMemo}`);
+        }
+        return lines.join('\n');
+      }
+
+      async function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderTabs();
+        renderHandoverPanel();
+        renderChecklistAndDashboard();
+        renderPlanTab();
+        renderRecordsTab();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // ---- Event Bindings ----
+      document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTab = btn.getAttribute('data-main-tab');
+          renderTabs();
+          if (activeTab === 'plan') renderPlanTab();
+          if (activeTab === 'records') renderRecordsTab();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      els.inputDate.addEventListener('change', (e) => {
+        state.selectedDate = e.target.value || todayISO();
+        mapperDay = getSelectedDayNum();
+        saveState();
+        renderChecklistAndDashboard();
+        renderPlanTab();
+      });
+      els.inputInspector.addEventListener('input', (e) => {
+        state.inspector = e.target.value;
+        saveState();
+      });
+      els.selectShift.addEventListener('change', (e) => {
+        state.shift = e.target.value;
+        saveState();
+      });
+
+      els.btnModeScheduled.addEventListener('click', () => {
+        state.viewMode = 'scheduled';
+        saveState();
+        renderChecklistAndDashboard();
+      });
+      els.btnModeAll.addEventListener('click', () => {
+        state.viewMode = 'all';
+        saveState();
+        renderChecklistAndDashboard();
+      });
+
+      els.btnMarkAllNormal.addEventListener('click', () => {
+        getDisplayedItems().forEach((it) => {
+          if (!state.draft[it.id]) state.draft[it.id] = { status: '정상', note: '' };
+          else state.draft[it.id].status = '정상';
+        });
+        saveState();
+        renderChecklistAndDashboard();
+        showToast('표시된 항목을 모두 "정상"으로 처리했습니다.');
+      });
+
+      els.checklistContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-item-status]');
+        if (!btn) return;
+        const id = Number(btn.getAttribute('data-item-id'));
+        const st = btn.getAttribute('data-item-status');
+        if (!state.draft[id]) state.draft[id] = { status: '', note: '' };
+        state.draft[id].status = state.draft[id].status === st ? '' : st;
+        saveState();
+        renderChecklistAndDashboard();
+      });
+
+      els.checklistContainer.addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-item-note]');
+        if (!inp) return;
+        const id = Number(inp.getAttribute('data-item-note'));
+        if (!state.draft[id]) state.draft[id] = { status: '', note: '' };
+        state.draft[id].note = inp.value;
+        saveState();
+      });
+
+      // Handover panel actions
+      els.btnToggleCompletedHandovers.addEventListener('click', () => {
+        showCompletedHandovers = !showCompletedHandovers;
+        renderHandoverPanel();
+      });
+
+      els.handoverPanelList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ho-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-ho-action');
+        const id = btn.getAttribute('data-id');
+        const ho = state.handovers.find((h) => h.id === id);
+        if (!ho) return;
+
+        if (action === 'cycle') {
+          const order = { '미조치': '조치중', '조치중': '완료', '완료': '미조치' };
+          ho.status = order[ho.status] || '미조치';
+          saveState();
+          renderHandoverPanel();
+          showToast(`인수인계 상태가 "${ho.status}"(으)로 변경되었습니다.`, 'info');
+        } else if (action === 'comment') {
+          els.hoCommentTargetId.value = ho.id;
+          els.hoCommentAssignee.value = ho.assignee || state.inspector || '';
+          els.hoCommentText.value = ho.comment || '';
+          els.modalHandoverComment.classList.remove('hidden');
+        } else if (action === 'delete') {
+          state.handovers = state.handovers.filter((h) => h.id !== id);
+          saveState();
+          renderHandoverPanel();
+          showToast('인수인계 메모가 삭제되었습니다.', 'info');
+        }
+      });
+
+      els.btnCloseHoCommentModal.addEventListener('click', () => els.modalHandoverComment.classList.add('hidden'));
+      els.btnCancelHoComment.addEventListener('click', () => els.modalHandoverComment.classList.add('hidden'));
+      els.formHoComment.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = els.hoCommentTargetId.value;
+        const ho = state.handovers.find((h) => h.id === id);
+        if (ho) {
+          ho.assignee = els.hoCommentAssignee.value.trim();
+          ho.comment = els.hoCommentText.value.trim();
+          saveState();
+          renderHandoverPanel();
+          showToast('조치 메모가 저장되었습니다.');
+        }
+        els.modalHandoverComment.classList.add('hidden');
+      });
+
+      // Save & Submit
+      els.btnSaveAndSubmit.addEventListener('click', async () => {
+        const worker = (state.inspector || '').trim();
+        if (!worker) {
+          els.inputInspector.focus();
+          showToast('근무자명을 먼저 입력해 주세요.', 'warning');
+          return;
+        }
+        const displayed = getDisplayedItems();
+        const checkedItems = displayed.filter((it) => state.draft[it.id] && state.draft[it.id].status);
+        if (checkedItems.length === 0 && !els.nextMemoInput.value.trim()) {
+          showToast('최소 1개 이상 점검 상태를 선택하거나 전달 메모를 입력해 주세요.', 'warning');
+          return;
+        }
+
+        const time = nowHM();
+        const dt = state.selectedDate || todayISO();
+        const currentShift = state.shift;
+
+        // Upsert: replace existing records & handovers for the same (date, shift)
+        state.records = state.records.filter((r) => !(r.date === dt && r.shift === currentShift));
+        state.handovers = state.handovers.filter((h) => {
+          const sameKey = h.date === dt && h.shift === currentShift;
+          const sameLegacy = !h.date && h.createdAt && h.createdAt.startsWith(dt) && h.author && h.author.includes(`(${currentShift})`);
+          return !(sameKey || sameLegacy);
+        });
+
+        let normal = 0, caution = 0, issue = 0;
+        const abnormals = [];
+
+        checkedItems.forEach((it) => {
+          const entry = state.draft[it.id];
+          if (entry.status === '정상') normal++;
+          else if (entry.status === '주의') caution++;
+          else if (entry.status === '이상') issue++;
+
+          const hoStatus = (entry.status === '주의' || entry.status === '이상') ? '미조치' : '';
+          state.records.unshift({
+            id: `rec-${Date.now()}-${it.id}`,
+            date: dt,
+            time,
+            worker,
+            shift: state.shift,
+            itemId: it.id,
+            itemName: it.name,
+            status: entry.status,
+            note: entry.note || '',
+            handoverStatus: hoStatus,
+            actionNote: ''
+          });
+
+          if (entry.status === '주의' || entry.status === '이상') {
+            abnormals.push(`[${entry.status}] ${it.id}. ${it.name}${entry.note ? ' → ' + entry.note : ''}`);
+            state.handovers.unshift({
+              id: `ho-${Date.now()}-${it.id}`,
+              date: dt,
+              shift: currentShift,
+              createdAt: `${dt} ${time}`,
+              author: `${worker} (${currentShift})`,
+              targetItem: `${it.id}. ${it.name}`,
+              content: entry.note || `${entry.status} 상태 확인됨 — 후속 점검 요망`,
+              priority: entry.status === '이상' ? '긴급' : '중요',
+              status: '미조치',
+              assignee: '',
+              comment: ''
+            });
+          }
+        });
+
+        const nextMemo = els.nextMemoInput.value.trim();
+        if (nextMemo) {
+          state.handovers.unshift({
+            id: `ho-${Date.now()}-memo`,
+            date: dt,
+            shift: currentShift,
+            createdAt: `${dt} ${time}`,
+            author: `${worker} (${currentShift})`,
+            targetItem: '공통 전달',
+            content: nextMemo,
+            priority: els.nextMemoPriority.value || '보통',
+            status: '미조치',
+            assignee: '',
+            comment: ''
+          });
+          els.nextMemoInput.value = '';
+        }
+
+        // Build clean memo string strictly from what the user actually entered in this submission
+        const memoParts = [];
+        checkedItems.forEach((it) => {
+          const itemNote = ((state.draft[it.id] || {}).note || '').trim();
+          if (itemNote) {
+            memoParts.push(`[${it.id}. ${it.name}] ${itemNote}`);
+          }
+        });
+        if (nextMemo) {
+          const pri = els.nextMemoPriority.value || '보통';
+          memoParts.push(`[${pri}] ${nextMemo}`);
+        }
+        const combinedMemo = memoParts.join(' / ');
+
+        // Optional webhook POST to Google Sheets (matches Apps Script doPost(e) upsert keys)
+        const webhookUrl = getWebhookUrl();
+        let sheetNote = '';
+        if (webhookUrl) {
+          try {
+            const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
+            const payload = {
+              submittedAt: `${dt} ${time}`,
+              worker: worker,
+              shift: state.shift,
+              progress: pct,
+              normal: normal,
+              caution: caution,
+              issue: issue,
+              abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
+              memo: combinedMemo
+            };
+            await fetch(webhookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify(payload)
+            });
+            sheetNote = ' (구글 시트 전송 완료)';
+          } catch (e) {
+            sheetNote = ' (구글 시트 전송 실패 — 로컬 저장 완료)';
+          }
+        }
+
+        saveState();
+        renderAll();
+        showToast(`저장 완료! 기록 ${checkedItems.length}건 누적${sheetNote}`);
+      });
+
+      // Copy report
+      async function handleCopy() {
+        const ok = await copyToClipboard(generateReportText());
+        showToast(ok ? '일일 보고서가 클립보드에 복사되었습니다!' : '복사에 실패했습니다. 다시 시도해 주세요.', ok ? 'success' : 'warning');
+      }
+      els.btnCopyReportTop.addEventListener('click', handleCopy);
+      els.btnCopyReportBottom.addEventListener('click', handleCopy);
+
+      // Monthly Plan Upload: Excel / CSV via SheetJS
+      els.btnDownloadPlanTemplate.addEventListener('click', () => {
+        if (!window.XLSX) { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+        const header = ['일자', ...ITEMS.map((it) => `${it.id}. ${it.name}`)];
+        const rows = [header];
+        for (let d = 1; d <= 31; d++) {
+          const dayList = (state.monthlyPlan && state.monthlyPlan[d]) || [];
+          rows.push([d, ...ITEMS.map((it) => (dayList.includes(it.id) ? 'O' : ''))]);
+        }
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '월간계획표_템플릿');
+        XLSX.writeFile(wb, '월간계획표_템플릿.xlsx');
+        showToast('월간계획표_템플릿.xlsx 다운로드가 시작되었습니다.');
+      });
+
+      // Flexible Korean keyword matcher for the 17 standard inspection items
+      const ITEM_KEYWORDS = [
+        { id: 1, regex: /급\s*[,/·]?\s*배기\s*[휀팬]|급배기\s*[휀팬]|배기\s*[휀팬]|급기\s*[휀팬]/ },
+        { id: 2, regex: /소화기/ },
+        { id: 3, regex: /조명|등기구|센서등|전등(?!\s*타이머)/ },
+        { id: 4, regex: /방화문|시스템\s*도어/ },
+        { id: 5, regex: /타이머/ },
+        { id: 6, regex: /유수\s*검지/ },
+        { id: 7, regex: /방화\s*스크린/ },
+        { id: 8, regex: /정화조/ },
+        { id: 9, regex: /저수조/ },
+        { id: 10, regex: /소화전/ },
+        { id: 11, regex: /동파/ },
+        { id: 12, regex: /공조실|공조(?!기\s*프리필터)/ },
+        { id: 13, regex: /기타\s*점검/ },
+        { id: 14, regex: /열선|보온/ },
+        { id: 15, regex: /가스\s*정압기|가스/ },
+        { id: 16, regex: /화장실.*\(남\)|남자?\s*화장실/ },
+        { id: 17, regex: /화장실.*\(여\)|여자?\s*화장실/ }
+      ];
+
+      function matchTaskLineToItemIds(line) {
+        const clean = String(line || '').trim();
+        if (!clean) return [];
+        const matched = new Set();
+        ITEM_KEYWORDS.forEach((rule) => {
+          if (rule.regex.test(clean)) matched.add(rule.id);
+        });
+        // If line says "화장실" without (남)/(여), map to both 16 and 17
+        if (!matched.has(16) && !matched.has(17) && /화장실/.test(clean)) {
+          matched.add(16);
+          matched.add(17);
+        }
+        return Array.from(matched);
+      }
+
+      function expandMergesToGrid(ws) {
+        const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        const merges = ws['!merges'] || [];
+        merges.forEach((m) => {
+          const srcVal = (aoa[m.s.r] && aoa[m.s.r][m.s.c] !== undefined) ? aoa[m.s.r][m.s.c] : '';
+          for (let r = m.s.r; r <= m.e.r; r++) {
+            if (!aoa[r]) aoa[r] = [];
+            for (let c = m.s.c; c <= m.e.c; c++) {
+              if (r === m.s.r && c === m.s.c) continue;
+              if (aoa[r][c] === undefined || aoa[r][c] === '') {
+                aoa[r][c] = srcVal;
+              }
+            }
+          }
+        });
+        return aoa;
+      }
+
+      function parseMonthlyPlanWorkbook(wb) {
+        const plan = {};
+        const unmatched = {};
+        let formatUsed = '';
+
+        // 1) Try Format B: Matrix template (월간계획표_템플릿: row header with '일자', rows 1~31 x 17 cols)
+        const matrixSheetName = wb.SheetNames.find((n) => n.includes('월간계획')) || wb.SheetNames[0];
+        const mWs = wb.Sheets[matrixSheetName];
+        const mAoa = expandMergesToGrid(mWs);
+        const headerIdx = mAoa.findIndex((row) => row && row.some((c) => String(c).trim() === '일자'));
+
+        if (headerIdx !== -1) {
+          let matrixCount = 0;
+          for (let r = headerIdx + 1; r < mAoa.length; r++) {
+            const row = mAoa[r] || [];
+            const dayVal = parseInt(String(row[0] ?? '').replace(/[^0-9]/g, ''), 10);
+            if (!dayVal || dayVal < 1 || dayVal > 31) continue;
+            const list = [];
+            for (let idx = 1; idx <= 17; idx++) {
+              const cellVal = String(row[idx] ?? '').trim().toUpperCase();
+              if (['O', '0', '1', '✓', 'V', 'Y', 'YES', '●', '○'].includes(cellVal)) {
+                list.push(idx);
+                matrixCount++;
+              }
+            }
+            if (list.length > 0) plan[dayVal] = list;
+          }
+          if (matrixCount > 0) {
+            formatUsed = '매트릭스 템플릿';
+            return { plan, unmatched, formatUsed };
+          }
+        }
+
+        // 2) Try Format A: Calendar grid / text-based schedule (e.g. 12월 업무일정표.xlsx)
+        const isDayNumberCell = (val) => {
+          const s = String(val ?? '').trim();
+          const m = s.match(/^(\d{1,2})\s*일?$/);
+          if (!m) return null;
+          const n = parseInt(m[1], 10);
+          return (n >= 1 && n <= 31) ? n : null;
+        };
+
+        const isFooterLine = (s) => /^메모\s*[:：]?|^당직\s*[A-Z]팀|한파\s*특보/.test(s.trim());
+
+        for (const sName of wb.SheetNames) {
+          const ws = wb.Sheets[sName];
+          const aoa = expandMergesToGrid(ws);
+
+          // Identify rows that look like calendar day-number rows (>= 2 day cells)
+          const dayRowIndices = [];
+          for (let r = 0; r < aoa.length; r++) {
+            const row = aoa[r] || [];
+            let dayCells = 0;
+            row.forEach((cell) => {
+              if (isDayNumberCell(cell) !== null) dayCells++;
+            });
+            if (dayCells >= 2) dayRowIndices.push(r);
+          }
+
+          for (let i = 0; i < dayRowIndices.length; i++) {
+            const r = dayRowIndices[i];
+            const nextDayRow = dayRowIndices[i + 1] ?? aoa.length;
+            const row = aoa[r] || [];
+
+            for (let c = 0; c < row.length; c++) {
+              const day = isDayNumberCell(row[c]);
+              if (day === null) continue;
+
+              const lines = [];
+              // Collect text from task rows between this day row and the next day row
+              for (let tr = r + 1; tr < nextDayRow; tr++) {
+                const taskCell = aoa[tr] ? aoa[tr][c] : '';
+                const text = String(taskCell ?? '').trim();
+                if (!text || isFooterLine(text)) continue;
+                text.split(/\r?\n/).forEach((ln) => {
+                  const trimmed = ln.trim();
+                  if (trimmed && !isFooterLine(trimmed)) lines.push(trimmed);
+                });
+              }
+
+              const daySet = new Set(plan[day] || []);
+              const dayUnmatched = unmatched[day] || [];
+
+              lines.forEach((ln) => {
+                const ids = matchTaskLineToItemIds(ln);
+                if (ids.length > 0) {
+                  ids.forEach((id) => daySet.add(id));
+                } else {
+                  if (!dayUnmatched.includes(ln)) dayUnmatched.push(ln);
+                }
+              });
+
+              if (daySet.size > 0) plan[day] = Array.from(daySet).sort((a, b) => a - b);
+              if (dayUnmatched.length > 0) unmatched[day] = dayUnmatched;
+            }
+          }
+        }
+
+        const totalMapped = Object.values(plan).reduce((acc, arr) => acc + arr.length, 0);
+        if (totalMapped > 0) formatUsed = '달력형 업무일정표';
+        return { plan, unmatched, formatUsed };
+      }
+
+      els.inputPlanExcel.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!window.XLSX) { showToast('엑셀 파싱 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const { plan, unmatched, formatUsed } = parseMonthlyPlanWorkbook(wb);
+
+            const dayCount = Object.keys(plan).filter((k) => (plan[k] || []).length > 0).length;
+            const totalMapped = Object.values(plan).reduce((acc, arr) => acc + arr.length, 0);
+
+            if (totalMapped === 0) {
+              showToast('인식된 점검 일정이 0건입니다. 달력형(1~31일 아래 업무 텍스트) 또는 매트릭스 템플릿 형식인지 확인해 주세요.', 'error');
+              els.planParseNotice.classList.remove('hidden');
+              els.planParseNotice.innerHTML = `<p class="font-bold text-rose-700">업로드 실패: "${esc(file.name)}"에서 17개 점검 항목과 매칭되는 일정이 발견되지 않았습니다.</p><p class="text-rose-600">달력형 일정표(일자 숫자 아래 업무명 기재) 또는 [계획표 양식(.xlsx) 다운로드]의 매트릭스 형식을 사용해 주세요.</p>`;
+              return;
+            }
+
+            state.monthlyPlan = plan;
+            state.planUnmatched = unmatched;
+            state.planSourceName = `${file.name} (${formatUsed})`;
+            state.viewMode = 'scheduled';
+            mapperDay = getSelectedDayNum();
+            saveState();
+            renderAll();
+            showToast(`${file.name} 적용 완료: 총 ${dayCount}일, ${totalMapped}개 점검 매핑됨`);
+          } catch (err) {
+            showToast('엑셀 파일을 읽는 중 오류가 발생했습니다. 파일 형식을 확인해 주세요.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      // Photo / Image Plan Upload
+      els.inputPlanImage.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.planImageDataUrl = ev.target.result;
+          saveState();
+          renderPlanTab();
+          showToast('계획표 사진이 업로드되었습니다. 아래에서 항목을 빠르게 체크하세요.');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      els.btnRemovePlanImage.addEventListener('click', () => {
+        state.planImageDataUrl = '';
+        saveState();
+        renderPlanTab();
+      });
+
+      els.btnRestoreDefaultPlan.addEventListener('click', () => {
+        state.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
+        state.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
+        state.planSourceName = DEFAULT_PLAN_NAME;
+        state.viewMode = 'scheduled';
+        saveState();
+        renderAll();
+        showToast('기본 내장 12월 업무일정표(총 20일, 27개 항목)로 복원되었습니다.');
+      });
+
+      els.btnClearPlan.addEventListener('click', () => {
+        state.monthlyPlan = {};
+        state.planSourceName = '';
+        state.planUnmatched = {};
+        state.viewMode = 'all';
+        saveState();
+        renderAll();
+        showToast('월간 계획표가 초기화되었습니다.', 'info');
+      });
+
+      els.mapperDaySelect.addEventListener('change', (e) => {
+        mapperDay = parseInt(e.target.value, 10) || 1;
+        renderPlanTab();
+      });
+
+      els.mapperCheckboxes.addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-mapper-item]');
+        if (!cb) return;
+        const id = Number(cb.getAttribute('data-mapper-item'));
+        if (!state.monthlyPlan) state.monthlyPlan = {};
+        const arr = new Set(state.monthlyPlan[mapperDay] || []);
+        if (cb.checked) arr.add(id); else arr.delete(id);
+        state.monthlyPlan[mapperDay] = Array.from(arr).sort((a, b) => a - b);
+        if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
+        saveState();
+        renderPlanTab();
+        renderChecklistAndDashboard();
+        renderTabs();
+      });
+
+      els.btnMapperSelectAll.addEventListener('click', () => {
+        if (!state.monthlyPlan) state.monthlyPlan = {};
+        state.monthlyPlan[mapperDay] = ITEMS.map((i) => i.id);
+        if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
+        saveState();
+        renderPlanTab();
+        renderChecklistAndDashboard();
+      });
+
+      els.btnMapperClearDay.addEventListener('click', () => {
+        if (!state.monthlyPlan) state.monthlyPlan = {};
+        state.monthlyPlan[mapperDay] = [];
+        saveState();
+        renderPlanTab();
+        renderChecklistAndDashboard();
+      });
+
+      // Records Filters & Excel Export
+      [els.filterItem, els.filterStatus, els.filterStartDate, els.filterEndDate].forEach((el) => {
+        el.addEventListener('change', renderRecordsTab);
+      });
+      els.btnClearFilters.addEventListener('click', () => {
+        els.filterItem.value = 'all';
+        els.filterStatus.value = 'all';
+        els.filterStartDate.value = '';
+        els.filterEndDate.value = '';
+        renderRecordsTab();
+      });
+
+      els.btnExportRecordsExcel.addEventListener('click', () => {
+        if (!window.XLSX) { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+        const data = getFilteredRecords();
+        if (data.length === 0) {
+          showToast('내보낼 기록이 없습니다.', 'warning');
+          return;
+        }
+        const rows = [
+          ['일자', '시간', '근무자', '근무조', '항목번호', '점검항목', '상태', '비고/코멘트', '인수인계상태', '조치내용'],
+          ...data.map((r) => [r.date, r.time, r.worker, r.shift, r.itemId, r.itemName, r.status, r.note || '', r.handoverStatus || '', r.actionNote || ''])
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '점검기록_DB');
+        XLSX.writeFile(wb, `시설관리_점검기록_${todayISO()}.xlsx`);
+        showToast(`${data.length}건이 엑셀(.xlsx)로 다운로드되었습니다.`);
+      });
+
+      // Webhook Modal
+      els.btnWebhookModal.addEventListener('click', () => {
+        els.inputWebhookUrl.value = getWebhookUrl();
+        els.modalWebhook.classList.remove('hidden');
+      });
+      els.btnCloseWebhookModal.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
+      els.btnCancelWebhook.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
+      els.formWebhook.addEventListener('submit', (e) => {
+        e.preventDefault();
+        setWebhookUrl(els.inputWebhookUrl.value);
+        renderHeader();
+        els.modalWebhook.classList.add('hidden');
+        showToast('연동 URL이 저장되었습니다.');
+      });
+      els.btnClearWebhookUrl.addEventListener('click', () => {
+        els.inputWebhookUrl.value = '';
+        setWebhookUrl('');
+        renderHeader();
+        showToast('연동 URL이 삭제되었습니다.', 'info');
+      });
+
+      // Reset Modal
+      els.btnResetModal.addEventListener('click', () => els.modalReset.classList.remove('hidden'));
+      els.btnCloseResetModal.addEventListener('click', () => els.modalReset.classList.add('hidden'));
+      els.btnLoadSample.addEventListener('click', () => {
+        state = buildSampleState();
+        saveState();
+        renderAll();
+        els.modalReset.classList.add('hidden');
+        showToast('테스트 샘플 데이터를 불러왔습니다.');
+      });
+      els.btnClearDraft.addEventListener('click', () => {
+        state.draft = {};
+        saveState();
+        renderChecklistAndDashboard();
+        els.modalReset.classList.add('hidden');
+        showToast('현재 점검 체크 상태를 초기화했습니다.', 'info');
+      });
+      els.btnClearAllData.addEventListener('click', () => {
+        state = buildDefaultState();
+        saveState();
+        renderAll();
+        els.modalReset.classList.add('hidden');
+        showToast('모든 기록과 인수인계 내역이 초기화되었습니다.', 'info');
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
