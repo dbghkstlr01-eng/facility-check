@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v10)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -22,12 +22,71 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .toast-enter { animation: fadeSlideIn 0.2s ease-out forwards; }
+
+    /* Print-ready styling for digitized paper forms */
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body * { visibility: hidden !important; }
+      #printArea, #printArea * { visibility: visible !important; }
+      #printArea {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9pt !important;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #1e293b !important;
+        padding: 4px 5px !important;
+        color: #000 !important;
+        background: #fff !important;
+      }
+      .print-table th {
+        background: #e2e8f0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        width: 100% !important;
+        color: #000 !important;
+      }
+      .status-cell-btn {
+        border: none !important;
+        background: transparent !important;
+        color: #000 !important;
+        font-weight: 700 !important;
+        font-size: 11pt !important;
+        padding: 0 !important;
+      }
+      .sig-print-img { max-height: 38px !important; max-width: 84px !important; margin: 0 auto !important; display: block !important; object-fit: contain !important; }
+      .print-photo-grid { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-top: 10px !important; page-break-inside: avoid !important; }
+      .print-photo-card { border: 1px solid #94a3b8 !important; padding: 4px !important; width: 150px !important; break-inside: avoid !important; }
+      .print-photo-card img { width: 100% !important; height: 105px !important; object-fit: cover !important; display: block !important; }
+      .print-photo-card p { font-size: 7.5pt !important; margin-top: 2px !important; color: #000 !important; }
+    }
+    .print-only { display: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
   <!-- Top Navigation & Action Bar -->
-  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -36,11 +95,20 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">시설관리 점검 &amp; 인수인계 시스템</h1>
-            <p class="text-xs text-slate-400 truncate">17개 표준 점검 항목 · 월간 계획표 연동 · 교대 인수인계</p>
+            <p class="text-xs text-slate-400 truncate">17개 표준 항목 · 17종 세부 점검표 서식 · 사진 증빙 &amp; 전자결재 · 시트 연동</p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            id="btnSignatureModalTop"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+          >
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="hidden sm:inline">결재 서명</span>
+            <span id="sigStatusDotTop" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          </button>
           <button
             id="btnWebhookModal"
             type="button"
@@ -74,21 +142,12 @@
         <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
           <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
           <label for="inputDate" class="text-slate-400 shrink-0">점검일자</label>
-          <input
-            id="inputDate"
-            type="date"
-            class="bg-transparent text-white font-semibold w-full focus:outline-none cursor-pointer"
-          />
+          <input id="inputDate" type="date" class="bg-transparent text-white font-semibold w-full focus:outline-none cursor-pointer" />
         </div>
         <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
           <i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
           <label for="inputInspector" class="text-slate-400 shrink-0">근무자명</label>
-          <input
-            id="inputInspector"
-            type="text"
-            placeholder="이름 입력 (자동저장)"
-            class="bg-transparent text-white font-semibold w-full focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1"
-          />
+          <input id="inputInspector" type="text" placeholder="이름 입력 (자동저장)" class="bg-transparent text-white font-semibold w-full focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1" />
         </div>
         <div class="flex items-center gap-2 bg-slate-800/80 rounded-lg px-2.5 py-1.5 border border-slate-700/60">
           <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
@@ -121,7 +180,25 @@
     </div>
   </header>
 
-  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 space-y-5">
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 space-y-5 no-print">
+
+    <!-- Compact Quick Access Bar for All 17 Standard Forms -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800">표준 점검표 서식 열기 (실물 7종 + 기본 서식 10종)</h2>
+        </div>
+        <button id="btnToggleMoreForms" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2">
+          기본 서식 10종 펼치기
+        </button>
+      </div>
+      <div id="quickFormButtons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div id="quickFormButtonsExtraWrap" class="hidden pt-2 border-t border-slate-100">
+        <p class="text-[11px] text-slate-500 mb-1.5">기본 서식 (추후 현장 종이 양식 공유 시 1:1 교체 가능)</p>
+        <div id="quickFormButtonsExtra" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+    </section>
 
     <!-- ==================== TAB 1: 일일 점검 & 인수인계 ==================== -->
     <section id="tab-inspect" class="space-y-5">
@@ -132,19 +209,13 @@
           <div class="flex items-center gap-2">
             <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
             <h2 class="text-sm font-bold text-amber-950">이전 근무자 인수인계 확인</h2>
-            <span id="openHandoverBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">미조치 0건</span>
+            <span id="openHandoverBadge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-700">미조치·조치중 0건</span>
           </div>
-          <button
-            id="btnToggleCompletedHandovers"
-            type="button"
-            class="text-xs font-medium text-amber-800 hover:text-amber-950 underline underline-offset-2"
-          >
+          <button id="btnToggleCompletedHandovers" type="button" class="text-xs font-medium text-amber-800 hover:text-amber-950 underline underline-offset-2">
             완료 내역 포함 보기
           </button>
         </div>
-        <div id="handoverPanelList" class="divide-y divide-slate-100">
-          <!-- Populated by JS -->
-        </div>
+        <div id="handoverPanelList" class="divide-y divide-slate-100"></div>
       </div>
 
       <!-- Summary Bar & View Mode Toggle -->
@@ -158,43 +229,24 @@
             <p id="scheduleInfoText" class="text-xs text-blue-600 font-medium mt-0.5"></p>
           </div>
 
-          <!-- View Mode Toggle & Mark All Normal -->
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-              <button
-                id="btnModeScheduled"
-                type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-              >
-                오늘 예정 항목만 보기
-              </button>
-              <button
-                id="btnModeAll"
-                type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-              >
-                전체 17개 항목 보기
-              </button>
+              <button id="btnModeScheduled" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">오늘 예정 항목만 보기</button>
+              <button id="btnModeAll" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">전체 17개 항목 보기</button>
             </div>
-            <button
-              id="btnMarkAllNormal"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition active:scale-[0.98]"
-            >
+            <button id="btnMarkAllNormal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition active:scale-[0.98]">
               <i data-lucide="check-check" class="w-4 h-4"></i>
               <span>전체 정상</span>
             </button>
           </div>
         </div>
 
-        <!-- Mini Progress Bar -->
         <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
           <div id="barNormal" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
           <div id="barCaution" class="bg-amber-400 h-full transition-all duration-300" style="width: 0%"></div>
           <div id="barIssue" class="bg-rose-500 h-full transition-all duration-300" style="width: 0%"></div>
         </div>
 
-        <!-- Compact KPI Counts -->
         <div class="grid grid-cols-4 gap-2 text-center text-xs">
           <div class="rounded-lg bg-emerald-50 border border-emerald-100 py-1.5 px-2">
             <span class="text-emerald-700 font-medium">정상</span>
@@ -216,9 +268,7 @@
       </div>
 
       <!-- Checklist Cards -->
-      <div id="checklistContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 divide-y divide-slate-100 overflow-hidden">
-        <!-- Populated by JS -->
-      </div>
+      <div id="checklistContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 divide-y divide-slate-100 overflow-hidden"></div>
 
       <!-- Bottom Handover Memo & Save/Submit Card -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
@@ -232,27 +282,15 @@
             <option value="중요">중요</option>
             <option value="긴급">긴급</option>
           </select>
-          <input
-            id="nextMemoInput"
-            type="text"
-            placeholder="다음 근무자에게 전달할 특이사항이나 조치 요청 내용을 입력하세요 (선택)"
-            class="sm:col-span-10 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+          <input id="nextMemoInput" type="text" placeholder="다음 근무자에게 전달할 특이사항이나 조치 요청 내용을 입력하세요 (선택)" class="sm:col-span-10 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2">
-          <button
-            id="btnCopyReportBottom"
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition"
-          >
+          <button id="btnCopyReportBottom" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition">
             <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
             <span>일일 보고서 복사</span>
           </button>
-          <button
-            id="btnSaveAndSubmit"
-            type="button"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98]"
-          >
+          <span class="text-[11px] text-slate-500 text-right hidden sm:inline">저장 시 사진은 구글 드라이브 '시설관리_점검사진' 폴더에 자동 업로드됩니다</span>
+          <button id="btnSaveAndSubmit" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed">
             <i data-lucide="save" class="w-4 h-4"></i>
             <span>점검 저장 &amp; 인수인계 등록</span>
           </button>
@@ -268,18 +306,13 @@
             <h2 class="text-base font-bold text-slate-900">월간 점검 계획표 업로드</h2>
             <p class="text-xs text-slate-500 mt-0.5">엑셀/CSV 계획표를 올리면 해당 날짜에 예정된 항목만 자동으로 필터링됩니다.</p>
           </div>
-          <button
-            id="btnDownloadPlanTemplate"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition"
-          >
+          <button id="btnDownloadPlanTemplate" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>계획표 양식(.xlsx) 다운로드</span>
           </button>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Excel / CSV Upload -->
           <label class="cursor-pointer rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 p-5 flex flex-col items-center justify-center text-center transition">
             <div class="w-11 h-11 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mb-2">
               <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
@@ -288,8 +321,6 @@
             <p class="text-xs text-emerald-700 mt-1">.xlsx, .csv (달력형 업무일정표 &amp; 매트릭스 템플릿 모두 자동 인식)</p>
             <input id="inputPlanExcel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
           </label>
-
-          <!-- Photo / Image Upload -->
           <label class="cursor-pointer rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 p-5 flex flex-col items-center justify-center text-center transition">
             <div class="w-11 h-11 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
               <i data-lucide="image" class="w-6 h-6"></i>
@@ -310,12 +341,11 @@
         <div id="planParseNotice" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 space-y-1"></div>
       </div>
 
-      <!-- Uploaded Photo Viewer + Fast Mapper -->
       <div id="planImageWrapper" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div>
             <h3 class="text-sm font-bold text-slate-900">업로드된 월간 계획표 사진 (참조용)</h3>
-            <p class="text-xs text-slate-500">사진은 자동 문자 인식(OCR) 대신 화면에 선명하게 유지됩니다. 보면서 아래에서 해당 날짜의 점검 항목을 빠르게 체크하세요.</p>
+            <p class="text-xs text-slate-500">사진은 화면에 선명하게 유지됩니다. 보면서 아래에서 해당 날짜의 점검 항목을 빠르게 체크하세요.</p>
           </div>
           <button id="btnRemovePlanImage" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100">사진 지우기</button>
         </div>
@@ -324,7 +354,6 @@
         </div>
       </div>
 
-      <!-- Day-by-Day Quick Checkbox Mapper -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
@@ -337,9 +366,7 @@
             <button id="btnMapperClearDay" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">선택 해제</button>
           </div>
         </div>
-        <div id="mapperCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          <!-- Populated by JS -->
-        </div>
+        <div id="mapperCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
     </section>
 
@@ -351,17 +378,12 @@
             <h2 class="text-base font-bold text-slate-900">누적 점검 기록 조회 및 엑셀 출력</h2>
             <p class="text-xs text-slate-500 mt-0.5">항목·상태·기간별로 필터링해 필요한 데이터만 엑셀(.xlsx)로 내려받으세요.</p>
           </div>
-          <button
-            id="btnExportRecordsExcel"
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98]"
-          >
+          <button id="btnExportRecordsExcel" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-[0.98]">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
             <span>선택 항목 엑셀(.xlsx) 다운로드</span>
           </button>
         </div>
 
-        <!-- Filters -->
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 text-xs">
           <div>
             <label for="filterItem" class="block font-semibold text-slate-600 mb-1">항목 (1~17)</label>
@@ -393,7 +415,6 @@
         </div>
       </div>
 
-      <!-- Records Table -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -407,9 +428,7 @@
                 <th class="px-3 py-2.5 font-semibold whitespace-nowrap text-center">조치상태</th>
               </tr>
             </thead>
-            <tbody id="recordsTableBody" class="divide-y divide-slate-100">
-              <!-- Populated by JS -->
-            </tbody>
+            <tbody id="recordsTableBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
@@ -417,23 +436,134 @@
 
   </main>
 
+  <!-- ==================== DETAIL FORM MODAL (All 7 Digitized Paper Forms) ==================== -->
+  <div id="modalDetailForm" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-1 sm:p-4">
+    <div id="printArea" class="bg-white rounded-xl sm:rounded-2xl max-w-6xl w-full min-w-0 max-h-[96vh] sm:max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+
+      <!-- Print-only Header & Approval Block -->
+      <div class="print-only p-4 pb-2">
+        <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-2 mb-2">
+          <div>
+            <h2 id="printFormTitle" class="text-xl font-bold text-black"></h2>
+            <p class="text-xs text-black mt-1">
+              점검일자: <span id="printFormDate" class="font-semibold"></span> &nbsp;|&nbsp;
+              점검자: <span id="printFormWorker" class="font-semibold"></span> &nbsp;|&nbsp;
+              <span id="printFormExtra"></span>
+            </p>
+            <p class="text-[10px] text-black mt-0.5">점검표기 — 양호: ○ &nbsp; 점검요: △ &nbsp; 불량: X &nbsp; 해당없음: -</p>
+          </div>
+          <table class="border-collapse text-[10px] text-center shrink-0">
+            <tr>
+              <th rowspan="2" class="border border-slate-900 px-2 py-1 bg-slate-100">결<br/>재</th>
+              <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">담당</th>
+              <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">팀장</th>
+              <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">소장</th>
+            </tr>
+            <tr>
+              <td id="printSigStaff" class="border border-slate-900 h-11 w-20 align-middle"></td>
+              <td id="printSigLeader" class="border border-slate-900 h-11 w-20 align-middle"></td>
+              <td id="printSigDirector" class="border border-slate-900 h-11 w-20 align-middle"></td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Screen Header -->
+      <div class="no-print px-3 sm:px-5 py-2.5 sm:py-3 bg-slate-900 text-white flex items-start justify-between gap-2 shrink-0">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <h3 id="detailFormTitle" class="text-sm sm:text-lg font-bold leading-tight"></h3>
+            <span id="detailFormTemplateBadge" class="hidden px-2 py-0.5 rounded text-[10px] sm:text-[11px] bg-amber-500/30 text-amber-100 border border-amber-400/40 font-semibold">[기본 서식]</span>
+            <span id="detailFormLinkBadge" class="px-2 py-0.5 rounded text-[10px] sm:text-[11px] bg-blue-500/30 text-blue-100 border border-blue-400/30"></span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-emerald-300 font-medium mt-1">
+            기본값이 ○(양호)로 설정되어 있습니다. 이상(△/X)이 있는 항목만 탭해 변경하세요.
+          </p>
+        </div>
+        <button id="btnCloseDetailForm" type="button" class="shrink-0 text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 -mr-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Screen Toolbar -->
+      <div class="no-print px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="detailStairSelectorWrap" class="hidden flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs">
+            <label for="detailStairSelect" class="font-semibold text-slate-700">계단 선택:</label>
+            <select id="detailStairSelect" class="font-bold text-blue-700 focus:outline-none cursor-pointer">
+              <option value="1번계단">1번계단</option>
+              <option value="2번계단">2번계단</option>
+            </select>
+          </div>
+          <button id="btnDetailMarkAllOk" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+            <span>전체 양호(○)</span>
+          </button>
+          <button id="btnDetailClearAll" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 transition">
+            <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+            <span>전체 비우기</span>
+          </button>
+          <button id="btnDetailAddRow" type="button" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>행 추가</span>
+          </button>
+          <label id="detailPrevToggleWrap" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 cursor-pointer">
+            <input id="chkShowPrevValues" type="checkbox" checked class="accent-amber-600 rounded" />
+            <span id="detailPrevInfoText">직전 수치 참고</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnDetailOpenSig" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+            <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>결재 서명</span>
+          </button>
+          <button id="btnDetailExportXlsx" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>엑셀(.xlsx)</span>
+          </button>
+          <button id="btnDetailPrint" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span>이 점검표 인쇄 / PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Form Table Body -->
+      <div class="flex-1 min-w-0 overflow-y-auto px-2 py-2.5 sm:p-4 space-y-3">
+        <p class="no-print text-[11px] text-slate-500 px-0.5">표기: <strong class="text-emerald-700">○</strong>(양호) · <strong class="text-amber-700">△</strong>(점검요) · <strong class="text-rose-700">X</strong>(불량) · <strong class="text-slate-600">-</strong>(해당없음)</p>
+        <div id="detailFormTableWrap" class="w-full min-w-0 overflow-x-auto" style="-webkit-overflow-scrolling: touch;"></div>
+        <div id="detailPrintPhotosWrap" class="hidden pt-2 border-t border-slate-200">
+          <p class="text-xs font-bold text-slate-800 mb-1.5">첨부 사진 증빙 (주의/이상 항목)</p>
+          <div id="detailPrintPhotosGrid" class="print-photo-grid flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="no-print px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <span id="detailFormSummaryPreview" class="text-xs text-slate-600 font-medium truncate"></span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnCancelDetailForm" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition">닫기</button>
+          <button id="btnSaveDetailForm" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition active:scale-[0.98]">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>저장 &amp; 일일 점검에 반영</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Webhook URL Settings Modal -->
-  <div id="modalWebhook" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+  <div id="modalWebhook" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">구글 시트 연동 URL 설정 (선택)</h3>
+          <h3 class="text-base font-bold text-slate-900">구글 시트 연동 URL 설정</h3>
           <p class="text-xs text-slate-500 mt-0.5">Apps Script 웹 앱 URL을 등록하면 저장 시 시트에도 자동 전송됩니다.</p>
         </div>
         <button id="btnCloseWebhookModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="formWebhook" class="space-y-3">
-        <input
-          id="inputWebhookUrl"
-          type="url"
-          placeholder="https://script.google.com/macros/s/.../exec"
-          class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
-        />
+        <input id="inputWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <div class="flex items-center justify-between">
           <button id="btnClearWebhookUrl" type="button" class="text-xs text-rose-600 hover:underline font-medium">URL 삭제</button>
           <div class="flex items-center gap-2">
@@ -446,7 +576,7 @@
   </div>
 
   <!-- Reset / Sample Data Modal -->
-  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+  <div id="modalReset" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between">
         <div>
@@ -466,14 +596,14 @@
         </button>
         <button id="btnClearAllData" type="button" class="w-full text-left p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-50 transition">
           <p class="text-sm font-bold text-rose-950">전체 데이터 초기화 (기록·인수인계 비우기)</p>
-          <p class="text-xs text-rose-700 mt-0.5">누적 기록과 인수인계 내역을 모두 삭제하고 기본 12월 일정표 상태로 초기화합니다.</p>
+          <p class="text-xs text-rose-700 mt-0.5">누적 기록, 인수인계, 세부 점검표 작성 내역을 모두 삭제하고 기본 12월 일정표 상태로 초기화합니다.</p>
         </button>
       </div>
     </div>
   </div>
 
   <!-- Handover Comment Modal -->
-  <div id="modalHandoverComment" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+  <div id="modalHandoverComment" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3">
       <div class="flex items-start justify-between">
         <h3 class="text-base font-bold text-slate-900">인수인계 조치 내용 / 담당자 기록</h3>
@@ -497,17 +627,47 @@
     </div>
   </div>
 
+  <!-- Electronic Signature Pad Modal (담당 / 팀장 / 소장) -->
+  <div id="modalSignature" class="hidden fixed inset-0 z-[60] bg-slate-900/65 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">전자 서명 결재란</h3>
+          <p class="text-xs text-slate-500 mt-0.5">마우스 또는 손가락으로 서명 후 저장하면 모든 인쇄 양식에 자동 반영됩니다.</p>
+        </div>
+        <button id="btnCloseSigModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <button type="button" data-sig-role="담당" class="sig-role-btn py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-xs">담당</button>
+        <button type="button" data-sig-role="팀장" class="sig-role-btn py-1.5 rounded-lg text-xs font-bold transition text-slate-600">팀장</button>
+        <button type="button" data-sig-role="소장" class="sig-role-btn py-1.5 rounded-lg text-xs font-bold transition text-slate-600">소장</button>
+      </div>
+      <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden touch-none">
+        <canvas id="sigCanvas" width="380" height="160" class="w-full h-40 cursor-crosshair block bg-white"></canvas>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center text-[11px]" id="sigPreviewStrip"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnSigClear" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">지우기</button>
+        <div class="flex items-center gap-2">
+          <button id="btnSigCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">닫기</button>
+          <button id="btnSigSave" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-sm">서명 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared hidden camera/photo input -->
+  <input id="sharedPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
   <script>
     (function () {
-      // [관리자 설정] Google Apps Script 웹 앱 배포 후 아래에 URL을 넣으면
-      // 팀원들이 별도 설정 없이 시트로도 자동 제출할 수 있습니다.
+      // [관리자 설정] 라이브 Google Apps Script 웹 앱 URL
       const DEFAULT_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby5433sDq78RErdcvqAzWmJj0syFMc5UoLh682Kb9sn39FG9reFVEi71zIadhrQ7cI/exec';
 
       // [기본 내장] 실제 12월 업무일정표.xlsx 파싱 결과 (총 20일, 27개 점검 매핑)
-      // 새 PC/모바일 브라우저에서 처음 열어도 가짜 샘플 대신 실제 12월 일정이 자동 적용됩니다.
       const DEFAULT_PLAN_NAME = '12월 업무일정표 (기본 내장)';
       const DEFAULT_MONTHLY_PLAN = {
         "2": [5], "3": [15], "4": [11], "6": [17], "7": [16],
@@ -536,7 +696,7 @@
         "31": ["연말연시 대비 시설물점검"]
       };
 
-      const STORAGE_KEY = 'facility_v6_state';
+      const STORAGE_KEY = 'facility_v10_state';
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
       const ITEMS = [
@@ -559,21 +719,364 @@
         { id: 17, name: '화장실(여) 시설물 점검' }
       ];
 
+      // Exact 7 Digitized Paper Forms
+      const DETAIL_FORMS = {
+        fan: {
+          id: 'fan',
+          title: '급 / 배기휀 점검표',
+          shortLabel: '급/배기휀',
+          linkedItems: [1],
+          primaryColLabel: '장비명',
+          hasLocationCol: true,
+          locationLabel: '위치',
+          cols: [
+            { key: 'beltTension', label: '벨트 장력', type: 'status' },
+            { key: 'beltWear', label: '벨트 마모', type: 'status' },
+            { key: 'vibration', label: '가동시 진동', type: 'status' },
+            { key: 'appearance', label: '외관 상태', type: 'status' }
+          ],
+          rows: [
+            { name: 'FEF-1 1번계단 제연배기휀', loc: '옥탑' },
+            { name: 'FEF-2 2번계단 제연배기휀', loc: '옥탑' },
+            { name: 'FEF-3 비상엘베 제연배기휀', loc: '옥탑' },
+            { name: 'FSF-1 1번계단 제연급기휀', loc: '지하6층' },
+            { name: 'FSF-2 2번계단 제연급기휀', loc: '지하6층' },
+            { name: 'FSF-3 비상엘베 제연급기휀', loc: '지하2층 기계실' },
+            { name: 'EF-20 화장실배기', loc: '옥탑' },
+            { name: 'EFU-1 지하1층 세척실, 1층 주방 배기', loc: '옥탑' },
+            { name: 'EFU-2 정화조 배기', loc: '옥탑' },
+            { name: 'EFU-2_1 정화조 배기', loc: '정화조' },
+            { name: 'EFU-3 지하1층 주방 배기', loc: '옥탑' },
+            { name: 'EFU-4 지하3층 FAAL창고 배기', loc: '1번계단 옥탑' },
+            { name: 'SF-17 지하1층 주방 급기', loc: '지하2층 기계실' },
+            { name: 'SF-18 지하6층 정화조 급기', loc: '정화조' }
+          ]
+        },
+        timer: {
+          id: 'timer',
+          title: '시설물 타이머 점검표',
+          shortLabel: '타이머',
+          linkedItems: [5],
+          primaryColLabel: '장비명',
+          hasLocationCol: true,
+          locationLabel: '타이머위치',
+          cols: [
+            { key: 'timerCheck', label: '타이머점검', type: 'status' },
+            { key: 'fieldAction', label: '현장동작 상태확인', type: 'status' }
+          ],
+          rows: [
+            { name: '옥상 사인물', loc: '2계 옥상분전함' },
+            { name: '옥상 간접등', loc: '2계 옥상분전함' },
+            { name: '1층 조형물', loc: '조형물옆 분전함' },
+            { name: '1층 매장 사인물', loc: '매장내 분전함 PK-1-C' },
+            { name: '1층 정문 사인물', loc: '1층 EPS 분전함 LN-1/LE-1' },
+            { name: '옥외 보안등/조경등', loc: '조명제어 PC' },
+            { name: '1층 레스토랑 사인물', loc: '옥외보안등 연결' },
+            { name: '정화조 배기휀', loc: '자동제어 PC' },
+            { name: '승강기에어컨', loc: 'APP.' },
+            { name: 'EHP', loc: '자동제어 PC' }
+          ]
+        },
+        watertank: {
+          id: 'watertank',
+          title: '저수조 안전(위생)점검표',
+          shortLabel: '저수조 위생',
+          linkedItems: [9],
+          primaryColLabel: '점검내용',
+          hasCategoryCol: true,
+          cols: [
+            { key: 'result', label: '점검결과', type: 'status' }
+          ],
+          rows: [
+            { cat: '1. 저수조 주위의 상태', name: '청결하며 쓰레기·오물 등이 놓여 있지 않을 것' },
+            { cat: '1. 저수조 주위의 상태', name: '저수조 주위에 고인물·용수 등이 없을 것' },
+            { cat: '2. 저수조 본체의 상태', name: '균열 또는 누수되는 부분이 없을 것' },
+            { cat: '2. 저수조 본체의 상태', name: '출입구나 접합부의 틈으로 빗물 등이 들어가지 아니할 것' },
+            { cat: '2. 저수조 본체의 상태', name: '유출관·배수관 등의 접합부분은 고정되고 방수·밀폐되어 있을 것' },
+            { cat: '3. 저수조 윗부분의 상태', name: '저수조의 윗부분에는 물을 오염시킬 우려가 있는 설비나 기기 등이 놓여 있지 아니할 것' },
+            { cat: '3. 저수조 윗부분의 상태', name: '저수조의 상부는 물이 고이지 아니하여야 하고 먼지 등의 위생에 유해한 것이 쌓이지 아니할 것' },
+            { cat: '4. 저수조안의 상태', name: '오물, 붉은 녹 등의 침식물, 저수조 내벽 및 내부구조물의 오염 또는 도장의 떨어짐 등이 없을 것' },
+            { cat: '4. 저수조안의 상태', name: '수중 및 수면에 부유물질이 없을 것' },
+            { cat: '4. 저수조안의 상태', name: '외벽도장이 벗겨져 빛이 투과하는 상태로 되어 있지 아니할 것' },
+            { cat: '5. 맨홀의 상태', name: '뚜껑을 통하여 먼지 기타 위생에 유해한 부유물질이 들어갈 수 없는 구조일 것' },
+            { cat: '5. 맨홀의 상태', name: '점검을 하는 자 외의 자가 용이하게 개폐할 수 없도록 잠금장치가 안전할 것' },
+            { cat: '6. 월류관, 통기관의 상태', name: '관의 끝부분으로부터 먼지 기타 위생에 유해한 물질이 들어갈 수 없을 것' },
+            { cat: '6. 월류관, 통기관의 상태', name: '관 끝부분의 방충망은 훼손되지 아니하고 망눈의 크기는 작은 동물 등의 침입을 막을 수 있을 것' },
+            { cat: '7. 냄새', name: '물에 불쾌한 냄새가 나지 아니할 것' },
+            { cat: '8. 맛', name: '물에 이상한 맛이 인지되지 아니할 것' },
+            { cat: '9. 색도', name: '물에 이상한 색이 나타나지 아니할 것' },
+            { cat: '10. 탁도', name: '물에 이상한 탁함이 나타나지 아니할 것' }
+          ]
+        },
+        restroom: {
+          id: 'restroom',
+          title: '화장실 위생설비 점검',
+          shortLabel: '화장실 위생',
+          linkedItems: [16, 17],
+          primaryColLabel: '층',
+          cols: [
+            { key: 'cntM', label: '카운터(남)', type: 'status' },
+            { key: 'cntF', label: '카운터(여)', type: 'status' },
+            { key: 'sinkM', label: '세면대(남)', type: 'status' },
+            { key: 'sinkF', label: '세면대(여)', type: 'status' },
+            { key: 'hwM', label: '온수기(남)', type: 'status' },
+            { key: 'hwF', label: '온수기(여)', type: 'status' },
+            { key: 'bidetM', label: '비데(남)', type: 'status' },
+            { key: 'bidetF', label: '비데(여)', type: 'status' },
+            { key: 'wcM', label: '양변기(남)', type: 'status' },
+            { key: 'wcF', label: '양변기(여)', type: 'status' },
+            { key: 'urinalM', label: '소변기(남)', type: 'status' }
+          ],
+          rows: ['14층','13층','12층','11층','10층','9층','8층','7층','6층','5층','4층','3층','1층','지하1층','지하2층'].map((f) => ({
+            name: f,
+            defaults: ['1층', '지하1층', '지하2층'].includes(f) ? { hwM: '-', hwF: '-' } : {}
+          }))
+        },
+        pump: {
+          id: 'pump',
+          title: '배수펌프 점검표',
+          shortLabel: '배수펌프',
+          comparePrev: true,
+          linkedItems: [],
+          primaryColLabel: '펌프번호',
+          cols: [
+            { key: 'floatSw', label: '플로트스위치', type: 'status' },
+            { key: 'press1', label: '압력 1번', type: 'text', placeholder: '예: 3.0', compareType: 'pressure' },
+            { key: 'press2', label: '압력 2번', type: 'text', placeholder: '예: 2.0', compareType: 'pressure' },
+            { key: 'insul1', label: '절연저항 1번', type: 'text', placeholder: '예: ∞', compareType: 'insul' },
+            { key: 'insul2', label: '절연저항 2번', type: 'text', placeholder: '예: 200MΩ', compareType: 'insul' }
+          ],
+          rows: [
+            { name: '기계배수-1 (PP-9)' },
+            { name: '기계배수-2 (PP-7)' },
+            { name: '기계배수-3 (PP-6)' },
+            { name: '영구배수-1 (PP-8)' },
+            { name: '영구배수-2 (PP-9-1)' },
+            { name: '우수조배수 (PP-10)' },
+            { name: '팩키지펌프-1 (PP-11) 주방' },
+            { name: '팩키지펌프-2 (PP-12) 근생' },
+            { name: '정화조' }
+          ]
+        },
+        stair: {
+          id: 'stair',
+          title: '비상계단 방화문 및 시설물 점검',
+          shortLabel: '비상계단/방화문',
+          linkedItems: [4],
+          hasStairSelector: true,
+          primaryColLabel: '층',
+          cols: [
+            { key: 'closer', label: '도어클로져', type: 'status' },
+            { key: 'light', label: '계단 조명', type: 'status' },
+            { key: 'exitSign', label: '계단 유도등', type: 'status' },
+            { key: 'appearance', label: '외관상태', type: 'status' }
+          ],
+          rows: [
+            '14층','13층','12층','11층','10층','9층','8층','7층','6층','5층','4층','3층','2층','1층',
+            '지하1층','지하2층','지하3층','지하4층','지하5층','지하6층'
+          ].map((f) => ({ name: f }))
+        },
+        ahu: {
+          id: 'ahu',
+          title: '공조실 점검표',
+          shortLabel: '공조실',
+          linkedItems: [12],
+          primaryColLabel: '층',
+          cols: [
+            { key: 'leak', label: '누수 점검', type: 'status' },
+            { key: 'airtight', label: '기밀 상태', type: 'status' },
+            { key: 'internal', label: '내부 상태', type: 'status' },
+            { key: 'clean', label: '청결 상태', type: 'status' },
+            { key: 'damper', label: '댐퍼 상태', type: 'status' },
+            { key: 'valve', label: '복합 밸브', type: 'status' }
+          ],
+          rows: ['14층','13층','12층','11층','10층','9층','8층','7층','6층','5층','4층','3층','B1'].map((f) => ({ name: f }))
+        },
+        extinguisher: {
+          id: 'extinguisher',
+          title: '소화기 점검표',
+          shortLabel: '소화기',
+          isDefaultTemplate: true,
+          linkedItems: [2],
+          primaryColLabel: '위치/층',
+          cols: [
+            { key: 'pressure', label: '압력게이지', type: 'status' },
+            { key: 'pin', label: '안전핀/봉인', type: 'status' },
+            { key: 'appearance', label: '외관/비치상태', type: 'status' }
+          ],
+          rows: ['옥탑', '14층~10층', '9층~5층', '4층~1층', '지하1층~지하3층', '지하4층~지하6층', '기계실/전기실'].map((f) => ({ name: f }))
+        },
+        lighting: {
+          id: 'lighting',
+          title: '조명 점검표',
+          shortLabel: '조명',
+          isDefaultTemplate: true,
+          linkedItems: [3],
+          primaryColLabel: '구역/층',
+          cols: [
+            { key: 'lamp', label: '점등상태', type: 'status' },
+            { key: 'switch', label: '센서/스위치', type: 'status' },
+            { key: 'ballast', label: '안정기/플리커', type: 'status' }
+          ],
+          rows: ['14층~10층 복도', '9층~5층 복도', '4층~1층 로비·복도', '비상계단(1·2번)', '주차장 지하1~6층', '옥외 보안등/조경등'].map((f) => ({ name: f }))
+        },
+        alarmvalve: {
+          id: 'alarmvalve',
+          title: '유수검지장치실 점검표',
+          shortLabel: '유수검지장치',
+          isDefaultTemplate: true,
+          linkedItems: [6],
+          primaryColLabel: '구역/계통',
+          cols: [
+            { key: 'press', label: '1·2차 압력', type: 'status' },
+            { key: 'valve', label: '밸브개폐/탬퍼', type: 'status' },
+            { key: 'leak', label: '누수/배수', type: 'status' },
+            { key: 'alarm', label: '경보/압력스위치', type: 'status' }
+          ],
+          rows: ['지하층 알람밸브', '저층부(1~5층)', '중층부(6~10층)', '고층부(11~14층)', '준비작동식 밸브(주차장)'].map((f) => ({ name: f }))
+        },
+        firescreen: {
+          id: 'firescreen',
+          title: '방화스크린 점검표',
+          shortLabel: '방화스크린',
+          isDefaultTemplate: true,
+          linkedItems: [7],
+          primaryColLabel: '위치/층',
+          cols: [
+            { key: 'obstacle', label: '장애물 적치여부', type: 'status' },
+            { key: 'rail', label: '작동레일/셔터', type: 'status' },
+            { key: 'sensor', label: '감지기/연동상태', type: 'status' }
+          ],
+          rows: ['지하층 방화구역', '1층 로비/홀', '2층~5층 아트리움/홀', '에스컬레이터 주변', '비상구 인접 구역'].map((f) => ({ name: f }))
+        },
+        septic: {
+          id: 'septic',
+          title: '정화조실 점검표',
+          shortLabel: '정화조실',
+          isDefaultTemplate: true,
+          linkedItems: [8],
+          primaryColLabel: '점검 항목',
+          cols: [
+            { key: 'blower', label: '브로워 작동/벨트', type: 'status' },
+            { key: 'level', label: '수위/플로트', type: 'status' },
+            { key: 'exhaust', label: '배기휀/악취', type: 'status' },
+            { key: 'leak', label: '누수/배관', type: 'status' }
+          ],
+          rows: ['유량조정조', '폭기조 (브로워 1·2호)', '침전조/소독조', '방류수조/펌프', '정화조실 전체 환기'].map((f) => ({ name: f }))
+        },
+        hydrant: {
+          id: 'hydrant',
+          title: '소화전 점검표',
+          shortLabel: '소화전',
+          isDefaultTemplate: true,
+          linkedItems: [10],
+          primaryColLabel: '층/구역',
+          cols: [
+            { key: 'hose', label: '소방호스/노즐', type: 'status' },
+            { key: 'valve', label: '밸브누수', type: 'status' },
+            { key: 'lamp', label: '표시등/기동SW', type: 'status' },
+            { key: 'press', label: '압력상태', type: 'status' }
+          ],
+          rows: ['옥탑', '14층~10층', '9층~5층', '4층~1층', '지하1층~지하3층', '지하4층~지하6층', '옥외 소화전'].map((f) => ({ name: f }))
+        },
+        freeze: {
+          id: 'freeze',
+          title: '동파취약지역 점검표',
+          shortLabel: '동파취약지역',
+          isDefaultTemplate: true,
+          linkedItems: [11],
+          primaryColLabel: '위치',
+          cols: [
+            { key: 'pipe', label: '노출배관', type: 'status' },
+            { key: 'window', label: '창호/개폐부', type: 'status' },
+            { key: 'drain', label: '퇴수/보온상태', type: 'status' }
+          ],
+          rows: ['옥탑 물탱크실/배관', '1층 주출입구/풍실', '지하주차장 램프 입구', '비상계단 최상·최하층', '외벽 노출 수도계량기/배관'].map((f) => ({ name: f }))
+        },
+        etc: {
+          id: 'etc',
+          title: '기타 점검표',
+          shortLabel: '기타 점검',
+          isDefaultTemplate: true,
+          allowAddRow: true,
+          linkedItems: [13],
+          primaryColLabel: '위치',
+          cols: [
+            { key: 'detail', label: '점검내용', type: 'text', placeholder: '점검 내용 입력' },
+            { key: 'state', label: '상태', type: 'status' }
+          ],
+          rows: [
+            { name: '현장 기타 1' },
+            { name: '현장 기타 2' },
+            { name: '현장 기타 3' }
+          ]
+        },
+        heattrace: {
+          id: 'heattrace',
+          title: '배관 열선 및 보온상태 점검표',
+          shortLabel: '열선/보온',
+          isDefaultTemplate: true,
+          linkedItems: [14],
+          primaryColLabel: '구역/계통',
+          cols: [
+            { key: 'power', label: '열선 통전/온도', type: 'status' },
+            { key: 'insul', label: '보온재 훼손/결로', type: 'status' },
+            { key: 'breaker', label: '차단기 상태', type: 'status' }
+          ],
+          rows: ['옥탑 급수·소화 배관', '지하주차장 노출 배관', '1층 외곽 캐노피 배관', '기계실 연결부', '열선 전용 분전함'].map((f) => ({ name: f }))
+        },
+        gasreg: {
+          id: 'gasreg',
+          title: '가스정압기 점검표',
+          shortLabel: '가스정압기',
+          isDefaultTemplate: true,
+          comparePrev: true,
+          linkedItems: [15],
+          primaryColLabel: '항목',
+          cols: [
+            { key: 'p1', label: '1차 압력(kPa)', type: 'text', placeholder: '예: 250', compareType: 'pressure' },
+            { key: 'p2', label: '2차 압력(kPa)', type: 'text', placeholder: '예: 2.3', compareType: 'pressure' },
+            { key: 'leakDet', label: '누설감지기/냄새', type: 'status' },
+            { key: 'vent', label: '외관/환기', type: 'status' },
+            { key: 'shutoff', label: '차단밸브', type: 'status' }
+          ],
+          rows: [
+            { name: '주 정압기 (Main)' },
+            { name: '보조/예비 정압기' }
+          ]
+        }
+      };
+
+      const ITEM_TO_FORM = {
+        1: 'fan',
+        2: 'extinguisher',
+        3: 'lighting',
+        4: 'stair',
+        5: 'timer',
+        6: 'alarmvalve',
+        7: 'firescreen',
+        8: 'septic',
+        9: 'watertank',
+        10: 'hydrant',
+        11: 'freeze',
+        12: 'ahu',
+        13: 'etc',
+        14: 'heattrace',
+        15: 'gasreg',
+        16: 'restroom',
+        17: 'restroom'
+      };
+
       function todayISO() {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
-
       function nowHM() {
         const d = new Date();
         return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
+      function cloneObj(obj) { return JSON.parse(JSON.stringify(obj || {})); }
 
-      function cloneObj(obj) {
-        return JSON.parse(JSON.stringify(obj || {}));
-      }
-
-      // Fresh device/browser default state: uses the real embedded 12월 업무일정표, with NO fake handovers/records
       function buildDefaultState() {
         return {
           inspector: '',
@@ -581,6 +1084,8 @@
           selectedDate: todayISO(),
           viewMode: 'scheduled',
           draft: {},
+          detailForms: {}, // { 'YYYY-MM-DD': { formId: { stair?, customRows?, rows: [{ values:{}, note:'', photos:[] }], savedAt } } }
+          signatures: { '담당': '', '팀장': '', '소장': '' },
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
           planSourceName: DEFAULT_PLAN_NAME,
@@ -590,7 +1095,6 @@
         };
       }
 
-      // Explicit sample data only loaded when the user clicks "테스트 샘플 데이터 불러오기"
       function buildSampleState() {
         const t = todayISO();
         return {
@@ -599,21 +1103,25 @@
           selectedDate: t,
           viewMode: 'scheduled',
           draft: {
-            1: { status: '정상', note: '지하2층 팬 진동 및 벨트 양호' },
-            10: { status: '정상', note: '전층 옥내소화전 압력 양호' },
-            15: { status: '주의', note: '가스정압기 미세 압력 편차 확인 요망' }
+            1: { status: '정상', note: '' },
+            10: { status: '정상', note: '' },
+            15: { status: '주의', note: '[샘플] 정압기 압력 미세 변동 확인' }
           },
+          detailForms: {},
+          signatures: { '담당': '', '팀장': '', '소장': '' },
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
           planSourceName: DEFAULT_PLAN_NAME,
           planImageDataUrl: '',
           handovers: [
             {
-              id: 'ho-1',
+              id: 'ho-sample-1',
+              date: t,
+              shift: '주간',
               createdAt: `${t} 10:20`,
               author: '홍길동 (주간)',
               targetItem: '15. 가스정압기 점검',
-              content: '[샘플] 정압기 압력계 수치 미세 변동 확인. 다음 근무조 재확인 요망.',
+              content: '[샘플] 정압기 압력 미세 변동 확인. 다음 근무조 재확인 요망.',
               priority: '중요',
               status: '미조치',
               assignee: '',
@@ -621,8 +1129,8 @@
             }
           ],
           records: [
-            { id: 'rec-1', date: t, time: '09:10', worker: '홍길동', shift: '주간', itemId: 1, itemName: '건물내 급, 배기휀 점검', status: '정상', note: '[샘플] 팬 양호', handoverStatus: '', actionNote: '' },
-            { id: 'rec-2', date: t, time: '09:20', worker: '홍길동', shift: '주간', itemId: 10, itemName: '소화전 점검', status: '정상', note: '[샘플] 압력 양호', handoverStatus: '', actionNote: '' }
+            { id: 'rec-sample-1', date: t, time: '09:10', worker: '홍길동', shift: '주간', itemId: 1, itemName: '건물내 급, 배기휀 점검', status: '정상', note: '', handoverStatus: '', actionNote: '' },
+            { id: 'rec-sample-2', date: t, time: '09:20', worker: '홍길동', shift: '주간', itemId: 10, itemName: '소화전 점검', status: '정상', note: '', handoverStatus: '', actionNote: '' }
           ]
         };
       }
@@ -634,6 +1142,8 @@
             const p = JSON.parse(raw);
             if (p && p.draft && Array.isArray(p.handovers) && Array.isArray(p.records)) {
               p.selectedDate = p.selectedDate || todayISO();
+              p.detailForms = p.detailForms || {};
+              p.signatures = p.signatures || { '담당': '', '팀장': '', '소장': '' };
               if (!p.monthlyPlan) {
                 p.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
                 p.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
@@ -647,9 +1157,7 @@
       }
 
       function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
       function getWebhookUrl() {
@@ -659,7 +1167,6 @@
         } catch (e) {}
         return DEFAULT_SHEET_WEBHOOK_URL.trim();
       }
-
       function setWebhookUrl(u) {
         try {
           if (u && u.trim()) localStorage.setItem(WEBHOOK_KEY, u.trim());
@@ -671,12 +1178,35 @@
       let activeTab = 'inspect';
       let showCompletedHandovers = false;
       let mapperDay = new Date(state.selectedDate || todayISO()).getDate() || 1;
+      let activeDetailFormId = null;
+      let activeDetailDraft = null; // working copy inside modal
 
       const els = {
         inputDate: document.getElementById('inputDate'),
         inputInspector: document.getElementById('inputInspector'),
         selectShift: document.getElementById('selectShift'),
         webhookStatusDot: document.getElementById('webhookStatusDot'),
+        quickFormButtons: document.getElementById('quickFormButtons'),
+        quickFormButtonsExtraWrap: document.getElementById('quickFormButtonsExtraWrap'),
+        quickFormButtonsExtra: document.getElementById('quickFormButtonsExtra'),
+        btnToggleMoreForms: document.getElementById('btnToggleMoreForms'),
+        sigStatusDotTop: document.getElementById('sigStatusDotTop'),
+        btnSignatureModalTop: document.getElementById('btnSignatureModalTop'),
+        modalSignature: document.getElementById('modalSignature'),
+        sigCanvas: document.getElementById('sigCanvas'),
+        sigPreviewStrip: document.getElementById('sigPreviewStrip'),
+        sharedPhotoInput: document.getElementById('sharedPhotoInput'),
+        detailFormTemplateBadge: document.getElementById('detailFormTemplateBadge'),
+        btnDetailAddRow: document.getElementById('btnDetailAddRow'),
+        detailPrevToggleWrap: document.getElementById('detailPrevToggleWrap'),
+        chkShowPrevValues: document.getElementById('chkShowPrevValues'),
+        detailPrevInfoText: document.getElementById('detailPrevInfoText'),
+        btnDetailOpenSig: document.getElementById('btnDetailOpenSig'),
+        detailPrintPhotosWrap: document.getElementById('detailPrintPhotosWrap'),
+        detailPrintPhotosGrid: document.getElementById('detailPrintPhotosGrid'),
+        printSigStaff: document.getElementById('printSigStaff'),
+        printSigLeader: document.getElementById('printSigLeader'),
+        printSigDirector: document.getElementById('printSigDirector'),
         planActiveBadge: document.getElementById('planActiveBadge'),
         recordsCountBadge: document.getElementById('recordsCountBadge'),
         openHandoverBadge: document.getElementById('openHandoverBadge'),
@@ -723,6 +1253,23 @@
         filteredRecordCount: document.getElementById('filteredRecordCount'),
         recordsTableBody: document.getElementById('recordsTableBody'),
         btnExportRecordsExcel: document.getElementById('btnExportRecordsExcel'),
+        modalDetailForm: document.getElementById('modalDetailForm'),
+        detailFormTitle: document.getElementById('detailFormTitle'),
+        detailFormLinkBadge: document.getElementById('detailFormLinkBadge'),
+        detailStairSelectorWrap: document.getElementById('detailStairSelectorWrap'),
+        detailStairSelect: document.getElementById('detailStairSelect'),
+        detailFormTableWrap: document.getElementById('detailFormTableWrap'),
+        detailFormSummaryPreview: document.getElementById('detailFormSummaryPreview'),
+        printFormTitle: document.getElementById('printFormTitle'),
+        printFormDate: document.getElementById('printFormDate'),
+        printFormWorker: document.getElementById('printFormWorker'),
+        printFormExtra: document.getElementById('printFormExtra'),
+        btnCloseDetailForm: document.getElementById('btnCloseDetailForm'),
+        btnCancelDetailForm: document.getElementById('btnCancelDetailForm'),
+        btnDetailMarkAllOk: document.getElementById('btnDetailMarkAllOk'),
+        btnDetailExportXlsx: document.getElementById('btnDetailExportXlsx'),
+        btnDetailPrint: document.getElementById('btnDetailPrint'),
+        btnSaveDetailForm: document.getElementById('btnSaveDetailForm'),
         modalWebhook: document.getElementById('modalWebhook'),
         btnWebhookModal: document.getElementById('btnWebhookModal'),
         btnCloseWebhookModal: document.getElementById('btnCloseWebhookModal'),
@@ -747,9 +1294,7 @@
       };
 
       function esc(s) {
-        return String(s || '')
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
       function showToast(msg, type = 'success') {
@@ -776,11 +1321,9 @@
         const parts = dt.split('-');
         return parts.length === 3 ? parseInt(parts[2], 10) : new Date().getDate();
       }
-
       function hasPlan() {
         return state.monthlyPlan && Object.keys(state.monthlyPlan).some((k) => (state.monthlyPlan[k] || []).length > 0);
       }
-
       function getDisplayedItems() {
         const day = getSelectedDayNum();
         if (state.viewMode === 'scheduled' && hasPlan()) {
@@ -788,6 +1331,211 @@
           return ITEMS.filter((it) => ids.includes(it.id));
         }
         return ITEMS;
+      }
+
+      let showExtraForms = false;
+      let activePhotoTarget = null; // { kind: 'item'|'detail', itemId?, rIdx? }
+      let activeSigRole = '담당';
+      let sigDrawing = false;
+      let sigDirty = false;
+
+      function getFormRowMetas(def, draftObj) {
+        if (draftObj && Array.isArray(draftObj.customRows) && draftObj.customRows.length > 0) {
+          return draftObj.customRows;
+        }
+        return def.rows;
+      }
+
+      function initBlankFormDraft(formId, stairOverride) {
+        const def = DETAIL_FORMS[formId];
+        const rowMetas = def.rows.map((r) => cloneObj(r));
+        return {
+          stair: stairOverride || '1번계단',
+          customRows: def.allowAddRow ? rowMetas : null,
+          rows: rowMetas.map((r) => {
+            const values = {};
+            def.cols.forEach((c) => {
+              if (r.defaults && r.defaults[c.key] !== undefined) values[c.key] = r.defaults[c.key];
+              else values[c.key] = (c.type === 'status') ? '○' : '';
+            });
+            return { values, note: '', photos: [] };
+          })
+        };
+      }
+
+      function getPreviousFormSnapshot(formId, currentDate) {
+        const allDates = Object.keys(state.detailForms || {}).filter((d) => state.detailForms[d] && state.detailForms[d][formId]).sort();
+        const prior = allDates.filter((d) => d < currentDate);
+        const pickDate = prior.length ? prior[prior.length - 1] : null;
+        return pickDate ? { date: pickDate, data: state.detailForms[pickDate][formId] } : null;
+      }
+
+      function parseNum(str) {
+        if (str === undefined || str === null) return null;
+        const s = String(str).trim();
+        if (!s || s.includes('∞') || s.toLowerCase() === 'inf') return null;
+        const m = s.match(/-?\d+(\.\d+)?/);
+        return m ? parseFloat(m[0]) : null;
+      }
+
+      function checkPrevWarning(curStr, prevStr, compareType) {
+        const curNum = parseNum(curStr);
+        const prevNum = parseNum(prevStr);
+        if (compareType === 'insul' && curNum !== null && curNum < 100) {
+          return { warn: true, msg: '100MΩ 미만 주의' };
+        }
+        if (compareType === 'pressure' && curNum !== null && prevNum !== null && prevNum !== 0) {
+          const diff = Math.abs(curNum - prevNum);
+          const pct = diff / Math.abs(prevNum);
+          if (diff >= 0.5 && pct >= 0.15) {
+            return { warn: true, msg: `직전 대비 변동 (${prevStr}→${curStr})` };
+          }
+        }
+        return { warn: false, msg: '' };
+      }
+
+      const JPEG_DATAURL_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+      function isValidJpegDataUrl(dataUrl) {
+        return typeof dataUrl === 'string' && dataUrl.length > 500 && JPEG_DATAURL_RE.test(dataUrl);
+      }
+
+      async function compressImageFile(file, maxWidth = 1024, quality = 0.78) {
+        if (!file || !String(file.type || '').startsWith('image/')) {
+          throw new Error('이미지 파일만 첨부할 수 있습니다.');
+        }
+
+        const renderToJpeg = (source, srcW, srcH) => {
+          if (!srcW || !srcH) throw new Error('이미지 크기를 읽을 수 없습니다.');
+          const scale = Math.min(1, maxWidth / srcW);
+          const w = Math.max(1, Math.round(srcW * scale));
+          const h = Math.max(1, Math.round(srcH * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          // 투명 PNG 배경이 검게 변하지 않도록 흰색 채우기
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(source, 0, 0, w, h);
+          const out = canvas.toDataURL('image/jpeg', quality);
+          if (!isValidJpegDataUrl(out)) {
+            throw new Error('이미지 변환 결과가 유효하지 않습니다.');
+          }
+          return out;
+        };
+
+        // 1차: EXIF 회전 자동 보정 (createImageBitmap)
+        if (window.createImageBitmap) {
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            try {
+              return renderToJpeg(bitmap, bitmap.width, bitmap.height);
+            } finally {
+              if (bitmap.close) bitmap.close();
+            }
+          } catch (e) {
+            // fallback to Image element below
+          }
+        }
+
+        // 2차: FileReader + Image fallback
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                resolve(renderToJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height));
+              } catch (err) {
+                reject(err);
+              }
+            };
+            img.onerror = () => reject(new Error('손상되었거나 읽을 수 없는 이미지입니다.'));
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => reject(new Error('이미지 파일을 읽는 중 오류가 발생했습니다.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderSignaturesIntoPrint() {
+        const s = state.signatures || {};
+        const map = [
+          [els.printSigStaff, s['담당']],
+          [els.printSigLeader, s['팀장']],
+          [els.printSigDirector, s['소장']]
+        ];
+        map.forEach(([td, dataUrl]) => {
+          if (!td) return;
+          td.innerHTML = dataUrl ? `<img src="${dataUrl}" alt="서명" class="sig-print-img" />` : '';
+        });
+        const anySig = Boolean(s['담당'] || s['팀장'] || s['소장']);
+        if (els.sigStatusDotTop) {
+          els.sigStatusDotTop.className = `w-2 h-2 rounded-full ${anySig ? 'bg-emerald-400' : 'bg-slate-500'}`;
+        }
+      }
+
+      function getSavedDetailForm(dateKey, formId) {
+        return (state.detailForms && state.detailForms[dateKey] && state.detailForms[dateKey][formId]) || null;
+      }
+
+      function analyzeDetailForm(formId, draftObj) {
+        const def = DETAIL_FORMS[formId];
+        let hasX = false, hasTri = false, filledCount = 0;
+        const summaries = [];
+
+        const rowMetas = getFormRowMetas(def, draftObj);
+        draftObj.rows.forEach((rowState, idx) => {
+          const meta = rowMetas[idx] || { name: `항목 ${idx + 1}` };
+          const rowIssues = [];
+          def.cols.forEach((col) => {
+            const val = (rowState.values[col.key] || '').trim();
+            if (val) filledCount++;
+            if (col.type === 'status') {
+              if (val === 'X') { hasX = true; rowIssues.push(`${col.label}:X`); }
+              else if (val === '△') { hasTri = true; rowIssues.push(`${col.label}:△`); }
+            }
+          });
+          const note = (rowState.note || '').trim();
+          if (rowIssues.length > 0 || note) {
+            const label = def.hasCategoryCol ? `${meta.cat.split('.')[0]}번` : meta.name;
+            const part = [rowIssues.join(','), note].filter(Boolean).join(' ');
+            summaries.push(`${label}(${part})`);
+          }
+        });
+
+        const status = hasX ? '이상' : (hasTri ? '주의' : (filledCount > 0 ? '정상' : ''));
+        return { status, summaryText: summaries.join(', '), filledCount, hasX, hasTri };
+      }
+
+      function renderQuickFormButtons() {
+        const dt = state.selectedDate || todayISO();
+        const mainOrder = ['fan', 'timer', 'watertank', 'restroom', 'pump', 'stair', 'ahu'];
+        const extraOrder = ['extinguisher', 'lighting', 'alarmvalve', 'firescreen', 'septic', 'hydrant', 'freeze', 'etc', 'heattrace', 'gasreg'];
+
+        const mkBtn = (fid) => {
+          const def = DETAIL_FORMS[fid];
+          const saved = getSavedDetailForm(dt, fid);
+          let dotHtml = '';
+          if (saved) {
+            const info = analyzeDetailForm(fid, saved);
+            const dotCls = info.status === '이상' ? 'bg-rose-500' : info.status === '주의' ? 'bg-amber-400' : 'bg-emerald-500';
+            dotHtml = `<span class="w-2 h-2 rounded-full ${dotCls}"></span>`;
+          }
+          return `
+            <button type="button" data-open-form="${fid}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition ${
+              saved ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100' : (def.isDefaultTemplate ? 'bg-amber-50/40 text-slate-700 border-amber-200/80 hover:bg-amber-50' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100')
+            }">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+              <span>${esc(def.shortLabel)}</span>
+              ${dotHtml}
+            </button>
+          `;
+        };
+        els.quickFormButtons.innerHTML = mainOrder.map(mkBtn).join('');
+        els.quickFormButtonsExtra.innerHTML = extraOrder.map(mkBtn).join('');
+        els.quickFormButtonsExtraWrap.classList.toggle('hidden', !showExtraForms);
+        els.btnToggleMoreForms.textContent = showExtraForms ? '기본 서식 10종 접기' : '기본 서식 10종 펼치기';
       }
 
       function renderTabs() {
@@ -801,7 +1549,6 @@
         document.getElementById('tab-inspect').classList.toggle('hidden', activeTab !== 'inspect');
         document.getElementById('tab-plan').classList.toggle('hidden', activeTab !== 'plan');
         document.getElementById('tab-records').classList.toggle('hidden', activeTab !== 'records');
-
         els.planActiveBadge.classList.toggle('hidden', !hasPlan());
         els.recordsCountBadge.textContent = state.records.length;
       }
@@ -811,6 +1558,7 @@
         els.inputInspector.value = state.inspector || '';
         els.selectShift.value = state.shift || '주간';
         els.webhookStatusDot.className = `w-2 h-2 rounded-full ${getWebhookUrl() ? 'bg-emerald-400' : 'bg-amber-400'}`;
+        renderSignaturesIntoPrint();
       }
 
       function renderHandoverPanel() {
@@ -818,31 +1566,21 @@
         els.openHandoverBadge.textContent = `미조치·조치중 ${openCount}건`;
         els.btnToggleCompletedHandovers.textContent = showCompletedHandovers ? '미조치만 보기' : '완료 내역 포함 보기';
 
-        const list = showCompletedHandovers
-          ? state.handovers
-          : state.handovers.filter((h) => h.status !== '완료');
-
+        const list = showCompletedHandovers ? state.handovers : state.handovers.filter((h) => h.status !== '완료');
         if (list.length === 0) {
-          els.handoverPanelList.innerHTML = `
-            <div class="p-4 text-center text-xs text-slate-500">
-              확인할 미조치 인수인계 사항이 없습니다.
-            </div>
-          `;
+          els.handoverPanelList.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">확인할 미조치 인수인계 사항이 없습니다.</div>`;
           return;
         }
-
         const priCls = {
           '긴급': 'bg-rose-100 text-rose-700 border-rose-200',
           '중요': 'bg-amber-100 text-amber-800 border-amber-200',
           '보통': 'bg-blue-100 text-blue-700 border-blue-200'
         };
-        const nextStatus = { '미조치': '조치중', '조치중': '완료', '완료': '미조치' };
         const stCls = {
           '미조치': 'bg-rose-600 text-white border-rose-600',
           '조치중': 'bg-amber-500 text-white border-amber-500',
           '완료': 'bg-emerald-600 text-white border-emerald-600'
         };
-
         els.handoverPanelList.innerHTML = list.map((ho) => `
           <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${ho.status === '완료' ? 'bg-slate-50 opacity-75' : 'bg-white'}">
             <div class="min-w-0 flex-1 space-y-1">
@@ -855,47 +1593,22 @@
               ${(ho.assignee || ho.comment) ? `<p class="text-[11px] text-blue-700 bg-blue-50 inline-block px-2 py-0.5 rounded">담당: ${esc(ho.assignee || '-')} · ${esc(ho.comment || '')}</p>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                data-ho-action="cycle"
-                data-id="${ho.id}"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${stCls[ho.status] || stCls['미조치']}"
-                title="클릭하여 상태 변경 (${nextStatus[ho.status]})"
-              >
-                ${esc(ho.status)}
-              </button>
-              <button
-                type="button"
-                data-ho-action="comment"
-                data-id="${ho.id}"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-              >
-                조치 메모
-              </button>
-              <button
-                type="button"
-                data-ho-action="delete"
-                data-id="${ho.id}"
-                class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 transition"
-              >
-                삭제
-              </button>
+              <button type="button" data-ho-action="cycle" data-id="${ho.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${stCls[ho.status] || stCls['미조치']}">${esc(ho.status)}</button>
+              <button type="button" data-ho-action="comment" data-id="${ho.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 transition">조치 메모</button>
+              <button type="button" data-ho-action="delete" data-id="${ho.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 transition">삭제</button>
             </div>
           </div>
         `).join('');
       }
 
       function renderChecklistAndDashboard() {
+        const dt = state.selectedDate || todayISO();
         const day = getSelectedDayNum();
         const planActive = hasPlan();
         const displayed = getDisplayedItems();
 
-        els.btnModeScheduled.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-          state.viewMode === 'scheduled' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-        }`;
-        els.btnModeAll.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-          state.viewMode === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-        }`;
+        els.btnModeScheduled.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.viewMode === 'scheduled' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+        els.btnModeAll.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.viewMode === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
 
         if (state.viewMode === 'scheduled' && planActive) {
           const extra = (state.planUnmatched && state.planUnmatched[day]) || [];
@@ -916,7 +1629,6 @@
         });
         const total = displayed.length;
         const done = normal + caution + issue;
-        const pending = total - done;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
         els.progressPercent.textContent = `${pct}%`;
@@ -927,20 +1639,17 @@
         els.countNormal.textContent = normal;
         els.countCaution.textContent = caution;
         els.countIssue.textContent = issue;
-        els.countPending.textContent = pending;
+        els.countPending.textContent = total - done;
 
         if (displayed.length === 0) {
-          els.checklistContainer.innerHTML = `
-            <div class="p-8 text-center">
-              <p class="text-sm font-semibold text-slate-700">${day}일에 예정된 점검 항목이 없습니다.</p>
-              <p class="text-xs text-slate-500 mt-1">상단의 [전체 17개 항목 보기]를 누르거나 [월간 계획표 업로드] 탭에서 항목을 선택하세요.</p>
-            </div>
-          `;
+          els.checklistContainer.innerHTML = `<div class="p-8 text-center"><p class="text-sm font-semibold text-slate-700">${day}일에 예정된 점검 항목이 없습니다.</p><p class="text-xs text-slate-500 mt-1">상단의 [전체 17개 항목 보기]를 누르거나 [월간 계획표 업로드] 탭에서 항목을 선택하세요.</p></div>`;
           return;
         }
 
         els.checklistContainer.innerHTML = displayed.map((it) => {
           const entry = state.draft[it.id] || { status: '', note: '' };
+          const linkedFormId = ITEM_TO_FORM[it.id];
+          const savedDetail = linkedFormId ? getSavedDetailForm(dt, linkedFormId) : null;
           const borderL = entry.status === '정상' ? 'border-l-4 border-l-emerald-500'
             : entry.status === '주의' ? 'border-l-4 border-l-amber-400 bg-amber-50/20'
             : entry.status === '이상' ? 'border-l-4 border-l-rose-500 bg-rose-50/25'
@@ -949,9 +1658,19 @@
           return `
             <div class="p-3.5 sm:p-4 transition ${borderL}">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
                   <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${it.id}</span>
                   <p class="text-sm font-bold text-slate-900">${esc(it.name)}</p>
+                  ${linkedFormId ? `
+                    <button type="button" data-open-form="${linkedFormId}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      savedDetail
+                        ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-500'
+                        : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                    }">
+                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                      <span>${savedDetail ? '세부 점검표 (작성됨)' : '세부 점검표'}</span>
+                    </button>
+                  ` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${['정상', '주의', '이상'].map((st) => {
@@ -965,20 +1684,207 @@
                   }).join('')}
                 </div>
               </div>
-              <div class="mt-2">
-                <input
-                  type="text"
-                  data-item-note="${it.id}"
-                  value="${esc(entry.note)}"
-                  placeholder="비고 / 코멘트 입력 (수치, 위치, 특이사항 등)"
-                  class="w-full px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
-                />
+              <div class="mt-2 flex items-center gap-2">
+                <input type="text" data-item-note="${it.id}" value="${esc(entry.note)}" placeholder="비고 / 코멘트 입력 (수치, 위치, 특이사항 등)" class="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition" />
+                <button type="button" data-item-photo="${it.id}" title="현장 사진 첨부" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                  (entry.status === '주의' || entry.status === '이상')
+                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                    : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                }">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">사진</span>
+                </button>
               </div>
+              ${(entry.photos && entry.photos.length) ? `
+                <div class="mt-2 flex flex-wrap gap-2">
+                  ${entry.photos.map((src, pIdx) => `
+                    <div class="relative group w-16 h-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                      <img src="${src}" alt="증빙 사진" class="w-full h-full object-cover" />
+                      <button type="button" data-item-photo-del="${it.id}:${pIdx}" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-900/75 text-white text-[10px] leading-none flex items-center justify-center">×</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
             </div>
           `;
         }).join('');
       }
 
+      // ---- Detail Form Modal Logic ----
+      function openDetailForm(formId) {
+        const def = DETAIL_FORMS[formId];
+        if (!def) return;
+        activeDetailFormId = formId;
+        const dt = state.selectedDate || todayISO();
+        const saved = getSavedDetailForm(dt, formId);
+        activeDetailDraft = saved ? cloneObj(saved) : initBlankFormDraft(formId);
+        activeDetailDraft.rows.forEach((r) => { if (!Array.isArray(r.photos)) r.photos = []; });
+
+        els.detailFormTitle.textContent = def.title;
+        els.detailFormTemplateBadge.classList.toggle('hidden', !def.isDefaultTemplate);
+        els.btnDetailAddRow.classList.toggle('hidden', !def.allowAddRow);
+        if (def.comparePrev) {
+          const prevSnap = getPreviousFormSnapshot(formId, dt);
+          els.detailPrevToggleWrap.classList.remove('hidden');
+          els.detailPrevInfoText.textContent = prevSnap ? `직전값 비교 (${prevSnap.date})` : '직전 기록 없음';
+        } else {
+          els.detailPrevToggleWrap.classList.add('hidden');
+        }
+        if (def.linkedItems.length > 0) {
+          els.detailFormLinkBadge.textContent = `연결 항목: ${def.linkedItems.map((i) => `${i}번`).join(', ')}`;
+          els.detailFormLinkBadge.classList.remove('hidden');
+        } else {
+          els.detailFormLinkBadge.textContent = '독립 점검표';
+          els.detailFormLinkBadge.classList.remove('hidden');
+        }
+
+        if (def.hasStairSelector) {
+          els.detailStairSelectorWrap.classList.remove('hidden');
+          els.detailStairSelect.value = activeDetailDraft.stair || '1번계단';
+        } else {
+          els.detailStairSelectorWrap.classList.add('hidden');
+        }
+
+        renderDetailFormTable();
+        els.modalDetailForm.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons({ nodes: [els.modalDetailForm] });
+      }
+
+      function statusBadgeStyle(val) {
+        if (val === '○') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+        if (val === '△') return 'bg-amber-100 text-amber-800 border-amber-300';
+        if (val === 'X') return 'bg-rose-100 text-rose-800 border-rose-300';
+        if (val === '-') return 'bg-slate-200 text-slate-600 border-slate-300';
+        return 'bg-white text-slate-400 border-slate-200 hover:bg-slate-50';
+      }
+
+      function renderDetailFormTable() {
+        const def = DETAIL_FORMS[activeDetailFormId];
+        const dt = state.selectedDate || todayISO();
+        els.printFormTitle.textContent = def.isDefaultTemplate ? `${def.title} [기본 서식]` : def.title;
+        els.printFormDate.textContent = dt;
+        els.printFormWorker.textContent = state.inspector || '(미입력)';
+        els.printFormExtra.textContent = def.hasStairSelector ? `계단: ${activeDetailDraft.stair}` : '';
+        renderSignaturesIntoPrint();
+
+        const prevSnap = def.comparePrev ? getPreviousFormSnapshot(activeDetailFormId, dt) : null;
+        const showPrev = Boolean(def.comparePrev && prevSnap && els.chkShowPrevValues && els.chkShowPrevValues.checked);
+        const rowMetas = getFormRowMetas(def, activeDetailDraft);
+
+        let thead = '<tr>';
+        if (def.hasCategoryCol) thead += `<th class="px-2 py-2 bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 whitespace-nowrap">구분</th>`;
+        thead += `<th class="px-2.5 py-2 bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 text-left min-w-[125px] sm:min-w-[150px] whitespace-nowrap">${esc(def.primaryColLabel)}</th>`;
+        def.cols.forEach((col) => {
+          thead += `<th class="px-1.5 py-2 bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700 text-center whitespace-nowrap">${esc(col.label)}</th>`;
+        });
+        if (def.hasLocationCol) thead += `<th class="px-2 py-2 bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 whitespace-nowrap">${esc(def.locationLabel)}</th>`;
+        thead += `<th class="px-2 py-2 bg-slate-100 border border-slate-300 text-xs font-bold text-slate-700 min-w-[160px]">비고</th>`;
+        thead += '</tr>';
+
+        let tbody = '';
+        const photoPrintItems = [];
+        rowMetas.forEach((meta, rIdx) => {
+          const rowState = activeDetailDraft.rows[rIdx];
+          if (!rowState) return;
+          const prevRow = (prevSnap && prevSnap.data && prevSnap.data.rows && prevSnap.data.rows[rIdx]) || null;
+          const hasRowWarn = def.cols.some((c) => c.type === 'status' && (rowState.values[c.key] === 'X' || rowState.values[c.key] === '△'));
+          tbody += `<tr class="${rIdx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'}">`;
+          if (def.hasCategoryCol) {
+            tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap">${esc(meta.cat)}</td>`;
+          }
+          if (def.allowAddRow) {
+            tbody += `<td class="p-1 border border-slate-200"><input type="text" data-df-rowname="${rIdx}" value="${esc(meta.name)}" class="print-input w-32 px-1.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" /></td>`;
+          } else {
+            tbody += `<td class="px-2.5 py-1.5 border border-slate-200 text-xs font-semibold text-slate-900 text-left leading-snug ${def.hasCategoryCol ? 'min-w-[200px] sm:min-w-[260px]' : 'min-w-[125px] max-w-[180px] sm:max-w-none whitespace-normal break-words'}">${esc(meta.name)}</td>`;
+          }
+          def.cols.forEach((col) => {
+            const val = rowState.values[col.key] || '';
+            if (col.type === 'status') {
+              tbody += `
+                <td class="p-1 border border-slate-200 text-center">
+                  <button type="button" data-df-cycle="${rIdx}:${col.key}" class="status-cell-btn w-9 h-8 rounded-lg border text-sm font-bold transition active:scale-95 ${statusBadgeStyle(val)}">
+                    ${val ? esc(val) : '·'}
+                  </button>
+                </td>
+              `;
+            } else {
+              const prevVal = (prevRow && prevRow.values && prevRow.values[col.key]) || '';
+              const cmp = col.compareType ? checkPrevWarning(val, prevVal, col.compareType) : { warn: false, msg: '' };
+              const inputWarnCls = cmp.warn ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold' : 'border-slate-200';
+              tbody += `
+                <td class="p-1 border border-slate-200 text-center align-middle">
+                  <input type="text" data-df-text="${rIdx}:${col.key}" data-compare-type="${col.compareType || ''}" data-prev-val="${esc(prevVal)}" value="${esc(val)}" placeholder="${esc(col.placeholder || '')}" class="print-input w-24 px-1.5 py-1 text-xs text-center border rounded focus:outline-none focus:ring-1 focus:ring-blue-500 ${inputWarnCls}" />
+                  ${(showPrev && prevVal) ? `<div class="no-print text-[10px] mt-0.5 ${cmp.warn ? 'text-amber-700 font-bold' : 'text-slate-400'}">직전: ${esc(prevVal)}</div>` : ''}
+                  ${cmp.warn ? `<div class="no-print text-[9px] text-amber-700 font-semibold">${esc(cmp.msg)}</div>` : ''}
+                </td>
+              `;
+            }
+          });
+          if (def.hasLocationCol) {
+            tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs text-slate-600 whitespace-nowrap">${esc(meta.loc || '')}</td>`;
+          }
+          const photos = Array.isArray(rowState.photos) ? rowState.photos : [];
+          photos.forEach((src) => photoPrintItems.push({ label: meta.name, note: rowState.note || '', src }));
+          tbody += `
+            <td class="p-1 border border-slate-200">
+              <div class="flex items-center gap-1">
+                <input type="text" data-df-note="${rIdx}" value="${esc(rowState.note || '')}" placeholder="비고..." class="print-input flex-1 min-w-[90px] px-2 py-1 text-xs border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
+                <button type="button" data-df-photo="${rIdx}" title="사진 증빙 첨부" class="no-print shrink-0 p-1 rounded border transition ${hasRowWarn ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' : 'bg-white text-slate-400 border-slate-200 hover:bg-slate-100'}">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              ${photos.length ? `
+                <div class="no-print mt-1 flex flex-wrap gap-1">
+                  ${photos.map((src, pIdx) => `
+                    <div class="relative w-10 h-10 rounded overflow-hidden border border-slate-200">
+                      <img src="${src}" alt="증빙" class="w-full h-full object-cover" />
+                      <button type="button" data-df-photo-del="${rIdx}:${pIdx}" class="absolute top-0 right-0 w-3.5 h-3.5 bg-slate-900/75 text-white text-[9px] leading-none flex items-center justify-center">×</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </td>
+          `;
+          tbody += '</tr>';
+        });
+
+        els.detailFormTableWrap.innerHTML = `<table class="print-table w-full border-collapse"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+
+        if (photoPrintItems.length > 0) {
+          els.detailPrintPhotosWrap.classList.remove('hidden');
+          els.detailPrintPhotosGrid.innerHTML = photoPrintItems.map((p) => `
+            <div class="print-photo-card border border-slate-200 rounded-lg p-1.5 w-36 bg-white">
+              <img src="${p.src}" alt="${esc(p.label)}" class="w-full h-24 object-cover rounded" />
+              <p class="text-[10px] font-bold text-slate-800 mt-1 truncate">${esc(p.label)}</p>
+              ${p.note ? `<p class="text-[9px] text-slate-600 truncate">${esc(p.note)}</p>` : ''}
+            </div>
+          `).join('');
+        } else {
+          els.detailPrintPhotosWrap.classList.add('hidden');
+          els.detailPrintPhotosGrid.innerHTML = '';
+        }
+
+        if (window.lucide) lucide.createIcons({ nodes: [els.detailFormTableWrap] });
+        updateDetailSummaryPreview();
+      }
+
+      function updateDetailSummaryPreview() {
+        if (!activeDetailFormId || !activeDetailDraft) return;
+        const info = analyzeDetailForm(activeDetailFormId, activeDetailDraft);
+        if (!info.status) {
+          els.detailFormSummaryPreview.textContent = '아직 입력된 항목이 없습니다.';
+        } else {
+          els.detailFormSummaryPreview.textContent = `자동 요약 결과: [${info.status}] ${info.summaryText || '특이사항 없음'}`;
+        }
+      }
+
+      function closeDetailForm() {
+        els.modalDetailForm.classList.add('hidden');
+        activeDetailFormId = null;
+        activeDetailDraft = null;
+      }
+
+      // ---- Plan Tab & Records Tab ----
       function renderPlanTab() {
         const scheduledDayKeys = Object.keys(state.monthlyPlan || {}).filter((k) => (state.monthlyPlan[k] || []).length > 0);
         const scheduledDays = scheduledDayKeys.length;
@@ -1029,18 +1935,11 @@
         }
         const filtered = getFilteredRecords();
         els.filteredRecordCount.textContent = `조회 결과: ${filtered.length}건`;
-
         if (filtered.length === 0) {
           els.recordsTableBody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">조건에 맞는 누적 기록이 없습니다.</td></tr>`;
           return;
         }
-
-        const badgeSt = {
-          '정상': 'bg-emerald-100 text-emerald-700',
-          '주의': 'bg-amber-100 text-amber-800',
-          '이상': 'bg-rose-100 text-rose-700'
-        };
-
+        const badgeSt = { '정상': 'bg-emerald-100 text-emerald-700', '주의': 'bg-amber-100 text-amber-800', '이상': 'bg-rose-100 text-rose-700' };
         els.recordsTableBody.innerHTML = filtered.map((r) => `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2 whitespace-nowrap text-slate-700">${esc(r.date)} <span class="text-slate-400 text-[11px]">${esc(r.time)}</span></td>
@@ -1058,7 +1957,6 @@
         const fStatus = els.filterStatus.value || 'all';
         const fStart = els.filterStartDate.value;
         const fEnd = els.filterEndDate.value;
-
         return state.records.filter((r) => {
           if (fItem !== 'all' && String(r.itemId) !== fItem) return false;
           if (fStatus === '주의이상' && r.status !== '주의' && r.status !== '이상') return false;
@@ -1067,6 +1965,90 @@
           if (fEnd && r.date > fEnd) return false;
           return true;
         });
+      }
+
+      function buildPhotosAndDetailPayload(dateKey, checkedItemsList) {
+        const dayForms = (state.detailForms && state.detailForms[dateKey]) || {};
+        const detailRows = [];
+        const photos = [];
+
+        // A) 메인 일일 점검 카드에 직접 첨부된 사진
+        (checkedItemsList || []).forEach((it) => {
+          const entry = state.draft[it.id] || {};
+          const validPhotos = (Array.isArray(entry.photos) ? entry.photos : []).filter(isValidJpegDataUrl);
+          if (validPhotos.length > 0) {
+            const formName = '일일점검';
+            const rowName = `${it.id}.${it.name}`;
+            const slotKey = `${formName}|${rowName}`;
+            validPhotos.forEach((dataUrl, pIdx) => {
+              photos.push({
+                formName,
+                rowName,
+                slotKey,
+                index: pIdx + 1,
+                mimeType: 'image/jpeg',
+                base64Data: dataUrl
+              });
+            });
+          }
+        });
+
+        // B) 세부 점검표 행 + 사진 증빙
+        Object.keys(dayForms).forEach((fid) => {
+          const def = DETAIL_FORMS[fid];
+          const saved = dayForms[fid];
+          if (!def || !saved) return;
+          const rowMetas = getFormRowMetas(def, saved);
+          const formName = def.hasStairSelector ? `${def.title} (${saved.stair || '1번계단'})` : def.title;
+
+          saved.rows.forEach((rowState, idx) => {
+            const meta = rowMetas[idx] || { name: `항목 ${idx + 1}` };
+            const rowName = def.hasCategoryCol ? `${meta.cat} - ${meta.name}` : meta.name;
+            const resParts = [];
+            let rowStatus = '정상';
+            def.cols.forEach((c) => {
+              const v = (rowState.values[c.key] || '').trim();
+              if (v) resParts.push(`${c.label}:${v}`);
+              if (c.type === 'status') {
+                if (v === 'X') rowStatus = '이상';
+                else if (v === '△' && rowStatus !== '이상') rowStatus = '주의';
+              }
+            });
+            const note = (rowState.note || '').trim();
+            const validPhotos = (Array.isArray(rowState.photos) ? rowState.photos : []).filter(isValidJpegDataUrl);
+            const photoKeys = [];
+
+            if (validPhotos.length > 0) {
+              const slotKey = `${formName}|${rowName}`;
+              photoKeys.push(slotKey);
+              validPhotos.forEach((dataUrl, pIdx) => {
+                photos.push({
+                  formName,
+                  rowName,
+                  slotKey,
+                  index: pIdx + 1,
+                  mimeType: 'image/jpeg',
+                  base64Data: dataUrl
+                });
+              });
+            }
+
+            if (resParts.length > 0 || note || photoKeys.length > 0) {
+              detailRows.push({
+                formName,
+                rowName,
+                location: meta.loc || '',
+                results: resParts.join(' | '),
+                note: note,
+                status: rowStatus,
+                photoCount: validPhotos.length,
+                photoKeys
+              });
+            }
+          });
+        });
+
+        return { detailRows, photos };
       }
 
       function generateReportText() {
@@ -1088,22 +2070,17 @@
           `■ 일자: ${state.selectedDate} (${state.shift}조)`,
           `■ 근무자: ${state.inspector || '-'}`,
           `■ 점검현황: ${done}/${total}건 완료 (${pct}%) — 정상 ${normal} / 주의 ${caution} / 이상 ${issue}`,
+          '',
+          `[주의·이상 항목]`,
+          abnormals.length ? abnormals.join('\n') : '- 특이사항 없음',
           ''
         ];
-        lines.push(`[주의·이상 항목]`);
-        lines.push(abnormals.length ? abnormals.join('\n') : '- 특이사항 없음');
-        lines.push('');
-
         const openHos = state.handovers.filter((h) => h.status !== '완료');
         lines.push(`[인수인계 미조치·조치중 (${openHos.length}건)]`);
         if (openHos.length === 0) lines.push('- 없음');
         else openHos.forEach((h) => lines.push(`- [${h.status}/${h.priority}] ${h.targetItem}: ${h.content}`));
-
         const nextMemo = els.nextMemoInput.value.trim();
-        if (nextMemo) {
-          lines.push('');
-          lines.push(`[다음 근무자 전달] ${nextMemo}`);
-        }
+        if (nextMemo) lines.push('', `[다음 근무자 전달] ${nextMemo}`);
         return lines.join('\n');
       }
 
@@ -1126,6 +2103,7 @@
 
       function renderAll() {
         renderHeader();
+        renderQuickFormButtons();
         renderTabs();
         renderHandoverPanel();
         renderChecklistAndDashboard();
@@ -1134,7 +2112,14 @@
         if (window.lucide) lucide.createIcons();
       }
 
-      // ---- Event Bindings ----
+      // ---- Event Listeners ----
+      document.addEventListener('click', (e) => {
+        const openBtn = e.target.closest('[data-open-form]');
+        if (openBtn) {
+          openDetailForm(openBtn.getAttribute('data-open-form'));
+        }
+      });
+
       document.querySelectorAll('.main-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTab = btn.getAttribute('data-main-tab');
@@ -1149,29 +2134,13 @@
         state.selectedDate = e.target.value || todayISO();
         mapperDay = getSelectedDayNum();
         saveState();
-        renderChecklistAndDashboard();
-        renderPlanTab();
+        renderAll();
       });
-      els.inputInspector.addEventListener('input', (e) => {
-        state.inspector = e.target.value;
-        saveState();
-      });
-      els.selectShift.addEventListener('change', (e) => {
-        state.shift = e.target.value;
-        saveState();
-      });
+      els.inputInspector.addEventListener('input', (e) => { state.inspector = e.target.value; saveState(); });
+      els.selectShift.addEventListener('change', (e) => { state.shift = e.target.value; saveState(); });
 
-      els.btnModeScheduled.addEventListener('click', () => {
-        state.viewMode = 'scheduled';
-        saveState();
-        renderChecklistAndDashboard();
-      });
-      els.btnModeAll.addEventListener('click', () => {
-        state.viewMode = 'all';
-        saveState();
-        renderChecklistAndDashboard();
-      });
-
+      els.btnModeScheduled.addEventListener('click', () => { state.viewMode = 'scheduled'; saveState(); renderChecklistAndDashboard(); });
+      els.btnModeAll.addEventListener('click', () => { state.viewMode = 'all'; saveState(); renderChecklistAndDashboard(); });
       els.btnMarkAllNormal.addEventListener('click', () => {
         getDisplayedItems().forEach((it) => {
           if (!state.draft[it.id]) state.draft[it.id] = { status: '정상', note: '' };
@@ -1192,7 +2161,6 @@
         saveState();
         renderChecklistAndDashboard();
       });
-
       els.checklistContainer.addEventListener('input', (e) => {
         const inp = e.target.closest('[data-item-note]');
         if (!inp) return;
@@ -1202,12 +2170,358 @@
         saveState();
       });
 
-      // Handover panel actions
-      els.btnToggleCompletedHandovers.addEventListener('click', () => {
-        showCompletedHandovers = !showCompletedHandovers;
-        renderHandoverPanel();
+      // Detail Form Modal events
+      els.btnCloseDetailForm.addEventListener('click', closeDetailForm);
+      els.btnCancelDetailForm.addEventListener('click', closeDetailForm);
+      els.detailStairSelect.addEventListener('change', (e) => {
+        if (!activeDetailDraft) return;
+        activeDetailDraft.stair = e.target.value;
+        els.printFormExtra.textContent = `계단: ${activeDetailDraft.stair}`;
       });
 
+      els.detailFormTableWrap.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-df-cycle]');
+        if (!btn || !activeDetailDraft) return;
+        const [rIdxStr, colKey] = btn.getAttribute('data-df-cycle').split(':');
+        const rIdx = parseInt(rIdxStr, 10);
+        const cur = activeDetailDraft.rows[rIdx].values[colKey] || '';
+        const cycle = { '': '○', '○': '△', '△': 'X', 'X': '-', '-': '○' };
+        const next = cycle[cur] !== undefined ? cycle[cur] : '○';
+        activeDetailDraft.rows[rIdx].values[colKey] = next;
+        btn.textContent = next;
+        btn.className = `status-cell-btn w-9 h-8 rounded-lg border text-sm font-bold transition active:scale-95 ${statusBadgeStyle(next)}`;
+        updateDetailSummaryPreview();
+      });
+
+      els.detailFormTableWrap.addEventListener('input', (e) => {
+        if (!activeDetailDraft) return;
+        const tAttr = e.target.getAttribute('data-df-text');
+        if (tAttr) {
+          const [rIdxStr, colKey] = tAttr.split(':');
+          activeDetailDraft.rows[parseInt(rIdxStr, 10)].values[colKey] = e.target.value;
+          updateDetailSummaryPreview();
+          return;
+        }
+        const nAttr = e.target.getAttribute('data-df-note');
+        if (nAttr !== null) {
+          activeDetailDraft.rows[parseInt(nAttr, 10)].note = e.target.value;
+          updateDetailSummaryPreview();
+        }
+      });
+
+      document.getElementById('btnDetailClearAll').addEventListener('click', () => {
+        if (!activeDetailFormId || !activeDetailDraft) return;
+        const def = DETAIL_FORMS[activeDetailFormId];
+        activeDetailDraft.rows.forEach((rowState) => {
+          def.cols.forEach((col) => {
+            if (col.type === 'status' && rowState.values[col.key] !== '-') {
+              rowState.values[col.key] = '';
+            }
+          });
+        });
+        renderDetailFormTable();
+        showToast('해당없음(-)을 제외한 모든 체크 표시를 비웠습니다.', 'info');
+      });
+
+      els.btnDetailMarkAllOk.addEventListener('click', () => {
+        if (!activeDetailFormId || !activeDetailDraft) return;
+        const def = DETAIL_FORMS[activeDetailFormId];
+        activeDetailDraft.rows.forEach((rowState) => {
+          def.cols.forEach((col) => {
+            if (col.type === 'status' && rowState.values[col.key] !== '-') {
+              rowState.values[col.key] = '○';
+            }
+          });
+        });
+        renderDetailFormTable();
+        showToast('해당없음(-)을 제외한 모든 항목을 "○(양호)"로 처리했습니다.');
+      });
+
+
+      // Toggle 10 default templates bar
+      els.btnToggleMoreForms.addEventListener('click', () => {
+        showExtraForms = !showExtraForms;
+        renderQuickFormButtons();
+        if (window.lucide) lucide.createIcons({ nodes: [els.quickFormButtonsExtraWrap] });
+      });
+
+      // Add row for editable form (기타 점검)
+      els.btnDetailAddRow.addEventListener('click', () => {
+        if (!activeDetailFormId || !activeDetailDraft) return;
+        const def = DETAIL_FORMS[activeDetailFormId];
+        if (!Array.isArray(activeDetailDraft.customRows)) {
+          activeDetailDraft.customRows = def.rows.map((r) => cloneObj(r));
+        }
+        const n = activeDetailDraft.customRows.length + 1;
+        activeDetailDraft.customRows.push({ name: `현장 기타 ${n}` });
+        const values = {};
+        def.cols.forEach((c) => { values[c.key] = (c.type === 'status') ? '○' : ''; });
+        activeDetailDraft.rows.push({ values, note: '', photos: [] });
+        renderDetailFormTable();
+      });
+
+      // Toggle previous value comparison badges
+      els.chkShowPrevValues.addEventListener('change', () => {
+        renderDetailFormTable();
+      });
+
+      // Shared camera/photo input handler
+      els.checklistContainer.addEventListener('click', (e) => {
+        const photoBtn = e.target.closest('[data-item-photo]');
+        if (photoBtn) {
+          activePhotoTarget = { kind: 'item', itemId: Number(photoBtn.getAttribute('data-item-photo')) };
+          els.sharedPhotoInput.value = '';
+          els.sharedPhotoInput.click();
+          return;
+        }
+        const delBtn = e.target.closest('[data-item-photo-del]');
+        if (delBtn) {
+          const [idStr, pIdxStr] = delBtn.getAttribute('data-item-photo-del').split(':');
+          const id = Number(idStr);
+          if (state.draft[id] && Array.isArray(state.draft[id].photos)) {
+            state.draft[id].photos.splice(Number(pIdxStr), 1);
+            saveState();
+            renderChecklistAndDashboard();
+          }
+        }
+      });
+
+      els.detailFormTableWrap.addEventListener('click', (e) => {
+        const pBtn = e.target.closest('[data-df-photo]');
+        if (pBtn && activeDetailDraft) {
+          activePhotoTarget = { kind: 'detail', rIdx: parseInt(pBtn.getAttribute('data-df-photo'), 10) };
+          els.sharedPhotoInput.value = '';
+          els.sharedPhotoInput.click();
+          return;
+        }
+        const pdBtn = e.target.closest('[data-df-photo-del]');
+        if (pdBtn && activeDetailDraft) {
+          const [rStr, pStr] = pdBtn.getAttribute('data-df-photo-del').split(':');
+          const row = activeDetailDraft.rows[parseInt(rStr, 10)];
+          if (row && Array.isArray(row.photos)) {
+            row.photos.splice(parseInt(pStr, 10), 1);
+            renderDetailFormTable();
+          }
+        }
+      });
+
+      els.detailFormTableWrap.addEventListener('input', (e) => {
+        if (!activeDetailDraft) return;
+        const rnAttr = e.target.getAttribute('data-df-rowname');
+        if (rnAttr !== null) {
+          const idx = parseInt(rnAttr, 10);
+          if (Array.isArray(activeDetailDraft.customRows) && activeDetailDraft.customRows[idx]) {
+            activeDetailDraft.customRows[idx].name = e.target.value;
+          }
+          return;
+        }
+        const tAttr = e.target.getAttribute('data-df-text');
+        if (tAttr) {
+          const cmpType = e.target.getAttribute('data-compare-type');
+          const prevVal = e.target.getAttribute('data-prev-val') || '';
+          if (cmpType) {
+            const cmp = checkPrevWarning(e.target.value, prevVal, cmpType);
+            e.target.classList.toggle('bg-amber-50', cmp.warn);
+            e.target.classList.toggle('border-amber-400', cmp.warn);
+            e.target.classList.toggle('text-amber-900', cmp.warn);
+            e.target.classList.toggle('font-bold', cmp.warn);
+          }
+        }
+      });
+
+      els.sharedPhotoInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !activePhotoTarget) return;
+        try {
+          const dataUrl = await compressImageFile(file, 1024, 0.78);
+          if (activePhotoTarget.kind === 'item') {
+            const id = activePhotoTarget.itemId;
+            if (!state.draft[id]) state.draft[id] = { status: '', note: '', photos: [] };
+            if (!Array.isArray(state.draft[id].photos)) state.draft[id].photos = [];
+            state.draft[id].photos.push(dataUrl);
+            saveState();
+            renderChecklistAndDashboard();
+            showToast('사진 첨부 완료 (저장 시 드라이브 자동 업로드)');
+          } else if (activePhotoTarget.kind === 'detail' && activeDetailDraft) {
+            const row = activeDetailDraft.rows[activePhotoTarget.rIdx];
+            if (row) {
+              if (!Array.isArray(row.photos)) row.photos = [];
+              row.photos.push(dataUrl);
+              renderDetailFormTable();
+              showToast('사진 증빙 첨부 완료 (저장 시 드라이브 자동 업로드)');
+            }
+          }
+        } catch (err) {
+          showToast((err && err.message) ? err.message : '손상되었거나 읽을 수 없는 사진입니다.', 'error');
+        }
+        activePhotoTarget = null;
+      });
+
+      // Electronic Signature Pad
+      const sigCtx = els.sigCanvas.getContext('2d');
+      function setupSigCanvasStyle() {
+        sigCtx.lineWidth = 2.6;
+        sigCtx.lineCap = 'round';
+        sigCtx.lineJoin = 'round';
+        sigCtx.strokeStyle = '#0f172a';
+      }
+      function loadRoleIntoCanvas(role) {
+        activeSigRole = role;
+        sigDirty = false;
+        document.querySelectorAll('.sig-role-btn').forEach((b) => {
+          const act = b.getAttribute('data-sig-role') === role;
+          b.className = `sig-role-btn py-1.5 rounded-lg text-xs font-bold transition ${act ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`;
+        });
+        sigCtx.clearRect(0, 0, els.sigCanvas.width, els.sigCanvas.height);
+        const existing = (state.signatures && state.signatures[role]) || '';
+        if (existing) {
+          const img = new Image();
+          img.onload = () => { sigCtx.drawImage(img, 0, 0, els.sigCanvas.width, els.sigCanvas.height); };
+          img.src = existing;
+        }
+        renderSigPreviewStrip();
+      }
+      function renderSigPreviewStrip() {
+        const s = state.signatures || {};
+        els.sigPreviewStrip.innerHTML = ['담당', '팀장', '소장'].map((r) => `
+          <div class="p-1.5 rounded-lg border border-slate-200 bg-slate-50">
+            <p class="font-bold text-slate-600 mb-1">${r}</p>
+            ${s[r] ? `<img src="${s[r]}" alt="${r} 서명" class="h-8 mx-auto object-contain" />` : `<span class="text-slate-400">미서명</span>`}
+          </div>
+        `).join('');
+      }
+      function openSignatureModal() {
+        els.modalSignature.classList.remove('hidden');
+        setupSigCanvasStyle();
+        loadRoleIntoCanvas(activeSigRole);
+        if (window.lucide) lucide.createIcons({ nodes: [els.modalSignature] });
+      }
+      function getCanvasPos(ev) {
+        const rect = els.sigCanvas.getBoundingClientRect();
+        const pt = ev.touches ? ev.touches[0] : ev;
+        return {
+          x: (pt.clientX - rect.left) * (els.sigCanvas.width / rect.width),
+          y: (pt.clientY - rect.top) * (els.sigCanvas.height / rect.height)
+        };
+      }
+      function startDraw(ev) {
+        ev.preventDefault();
+        sigDrawing = true;
+        sigDirty = true;
+        setupSigCanvasStyle();
+        const p = getCanvasPos(ev);
+        sigCtx.beginPath();
+        sigCtx.moveTo(p.x, p.y);
+      }
+      function moveDraw(ev) {
+        if (!sigDrawing) return;
+        ev.preventDefault();
+        const p = getCanvasPos(ev);
+        sigCtx.lineTo(p.x, p.y);
+        sigCtx.stroke();
+      }
+      function endDraw() { sigDrawing = false; }
+      els.sigCanvas.addEventListener('mousedown', startDraw);
+      els.sigCanvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      els.sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+      els.sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+      els.sigCanvas.addEventListener('touchend', endDraw);
+
+      els.btnSignatureModalTop.addEventListener('click', openSignatureModal);
+      els.btnDetailOpenSig.addEventListener('click', openSignatureModal);
+      document.getElementById('btnCloseSigModal').addEventListener('click', () => els.modalSignature.classList.add('hidden'));
+      document.getElementById('btnSigCancel').addEventListener('click', () => els.modalSignature.classList.add('hidden'));
+      document.querySelectorAll('.sig-role-btn').forEach((b) => {
+        b.addEventListener('click', () => loadRoleIntoCanvas(b.getAttribute('data-sig-role')));
+      });
+      document.getElementById('btnSigClear').addEventListener('click', () => {
+        sigCtx.clearRect(0, 0, els.sigCanvas.width, els.sigCanvas.height);
+        sigDirty = true;
+        if (!state.signatures) state.signatures = { '담당': '', '팀장': '', '소장': '' };
+        state.signatures[activeSigRole] = '';
+        saveState();
+        renderSignaturesIntoPrint();
+        renderSigPreviewStrip();
+      });
+      document.getElementById('btnSigSave').addEventListener('click', () => {
+        if (!state.signatures) state.signatures = { '담당': '', '팀장': '', '소장': '' };
+        if (sigDirty) {
+          state.signatures[activeSigRole] = els.sigCanvas.toDataURL('image/png');
+        }
+        saveState();
+        renderSignaturesIntoPrint();
+        renderSigPreviewStrip();
+        showToast(`${activeSigRole} 전자 서명이 저장되었습니다.`);
+      });
+
+      els.btnDetailPrint.addEventListener('click', () => {
+        renderSignaturesIntoPrint();
+        window.print();
+      });
+
+      els.btnDetailExportXlsx.addEventListener('click', () => {
+        if (!activeDetailFormId || !activeDetailDraft || !window.XLSX) {
+          showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error');
+          return;
+        }
+        const def = DETAIL_FORMS[activeDetailFormId];
+        const dt = state.selectedDate || todayISO();
+        const header = [];
+        if (def.hasCategoryCol) header.push('구분');
+        header.push(def.primaryColLabel);
+        def.cols.forEach((c) => header.push(c.label));
+        if (def.hasLocationCol) header.push(def.locationLabel);
+        header.push('비고');
+
+        const aoa = [
+          [def.title, `점검일자: ${dt}`, `점검자: ${state.inspector || ''}`, def.hasStairSelector ? `계단: ${activeDetailDraft.stair}` : ''],
+          header
+        ];
+        const rowMetas = getFormRowMetas(def, activeDetailDraft);
+        rowMetas.forEach((meta, idx) => {
+          const rs = activeDetailDraft.rows[idx] || { values: {}, note: '' };
+          const row = [];
+          if (def.hasCategoryCol) row.push(meta.cat);
+          row.push(meta.name);
+          def.cols.forEach((c) => row.push(rs.values[c.key] || ''));
+          if (def.hasLocationCol) row.push(meta.loc || '');
+          row.push(rs.note || '');
+          aoa.push(row);
+        });
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, def.shortLabel.slice(0, 28));
+        XLSX.writeFile(wb, `${def.title.replace(/\s*\/\s*/g, '_')}_${dt}.xlsx`);
+        showToast('세부 점검표가 엑셀(.xlsx)로 다운로드되었습니다.');
+      });
+
+      els.btnSaveDetailForm.addEventListener('click', () => {
+        if (!activeDetailFormId || !activeDetailDraft) return;
+        const dt = state.selectedDate || todayISO();
+        const def = DETAIL_FORMS[activeDetailFormId];
+        if (!state.detailForms) state.detailForms = {};
+        if (!state.detailForms[dt]) state.detailForms[dt] = {};
+        state.detailForms[dt][activeDetailFormId] = cloneObj(activeDetailDraft);
+        state.detailForms[dt][activeDetailFormId].savedAt = nowHM();
+
+        const info = analyzeDetailForm(activeDetailFormId, activeDetailDraft);
+        if (def.linkedItems.length > 0 && info.status) {
+          def.linkedItems.forEach((itemId) => {
+            state.draft[itemId] = {
+              status: info.status,
+              note: info.summaryText // blank if all ○ and no comments
+            };
+          });
+        }
+        saveState();
+        closeDetailForm();
+        renderAll();
+        showToast(`${def.title} 저장 완료${def.linkedItems.length ? ` → ${def.linkedItems.join(',')}번 항목 자동 반영` : ''}`);
+      });
+
+      // Handover panel actions
+      els.btnToggleCompletedHandovers.addEventListener('click', () => { showCompletedHandovers = !showCompletedHandovers; renderHandoverPanel(); });
       els.handoverPanelList.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-ho-action]');
         if (!btn) return;
@@ -1215,7 +2529,6 @@
         const id = btn.getAttribute('data-id');
         const ho = state.handovers.find((h) => h.id === id);
         if (!ho) return;
-
         if (action === 'cycle') {
           const order = { '미조치': '조치중', '조치중': '완료', '완료': '미조치' };
           ho.status = order[ho.status] || '미조치';
@@ -1239,8 +2552,7 @@
       els.btnCancelHoComment.addEventListener('click', () => els.modalHandoverComment.classList.add('hidden'));
       els.formHoComment.addEventListener('submit', (e) => {
         e.preventDefault();
-        const id = els.hoCommentTargetId.value;
-        const ho = state.handovers.find((h) => h.id === id);
+        const ho = state.handovers.find((h) => h.id === els.hoCommentTargetId.value);
         if (ho) {
           ho.assignee = els.hoCommentAssignee.value.trim();
           ho.comment = els.hoCommentText.value.trim();
@@ -1251,8 +2563,10 @@
         els.modalHandoverComment.classList.add('hidden');
       });
 
-      // Save & Submit
+      // Save & Submit (Upsert + clean memo + detailRows + Drive photos + double-submit lock)
+      let isSubmitting = false;
       els.btnSaveAndSubmit.addEventListener('click', async () => {
+        if (isSubmitting) return;
         const worker = (state.inspector || '').trim();
         if (!worker) {
           els.inputInspector.focus();
@@ -1270,7 +2584,7 @@
         const dt = state.selectedDate || todayISO();
         const currentShift = state.shift;
 
-        // Upsert: replace existing records & handovers for the same (date, shift)
+        // Upsert by (date, shift)
         state.records = state.records.filter((r) => !(r.date === dt && r.shift === currentShift));
         state.handovers = state.handovers.filter((h) => {
           const sameKey = h.date === dt && h.shift === currentShift;
@@ -1290,32 +2604,22 @@
           const hoStatus = (entry.status === '주의' || entry.status === '이상') ? '미조치' : '';
           state.records.unshift({
             id: `rec-${Date.now()}-${it.id}`,
-            date: dt,
-            time,
-            worker,
-            shift: state.shift,
-            itemId: it.id,
-            itemName: it.name,
-            status: entry.status,
-            note: entry.note || '',
-            handoverStatus: hoStatus,
-            actionNote: ''
+            date: dt, time, worker, shift: currentShift,
+            itemId: it.id, itemName: it.name, status: entry.status,
+            note: entry.note || '', handoverStatus: hoStatus, actionNote: ''
           });
 
           if (entry.status === '주의' || entry.status === '이상') {
             abnormals.push(`[${entry.status}] ${it.id}. ${it.name}${entry.note ? ' → ' + entry.note : ''}`);
             state.handovers.unshift({
               id: `ho-${Date.now()}-${it.id}`,
-              date: dt,
-              shift: currentShift,
+              date: dt, shift: currentShift,
               createdAt: `${dt} ${time}`,
               author: `${worker} (${currentShift})`,
               targetItem: `${it.id}. ${it.name}`,
               content: entry.note || `${entry.status} 상태 확인됨 — 후속 점검 요망`,
               priority: entry.status === '이상' ? '긴급' : '중요',
-              status: '미조치',
-              assignee: '',
-              comment: ''
+              status: '미조치', assignee: '', comment: ''
             });
           }
         });
@@ -1324,27 +2628,22 @@
         if (nextMemo) {
           state.handovers.unshift({
             id: `ho-${Date.now()}-memo`,
-            date: dt,
-            shift: currentShift,
+            date: dt, shift: currentShift,
             createdAt: `${dt} ${time}`,
             author: `${worker} (${currentShift})`,
             targetItem: '공통 전달',
             content: nextMemo,
             priority: els.nextMemoPriority.value || '보통',
-            status: '미조치',
-            assignee: '',
-            comment: ''
+            status: '미조치', assignee: '', comment: ''
           });
           els.nextMemoInput.value = '';
         }
 
-        // Build clean memo string strictly from what the user actually entered in this submission
+        // Clean memo strictly from what user entered in this submission
         const memoParts = [];
         checkedItems.forEach((it) => {
           const itemNote = ((state.draft[it.id] || {}).note || '').trim();
-          if (itemNote) {
-            memoParts.push(`[${it.id}. ${it.name}] ${itemNote}`);
-          }
+          if (itemNote) memoParts.push(`[${it.id}. ${it.name}] ${itemNote}`);
         });
         if (nextMemo) {
           const pri = els.nextMemoPriority.value || '보통';
@@ -1352,38 +2651,52 @@
         }
         const combinedMemo = memoParts.join(' / ');
 
-        // Optional webhook POST to Google Sheets (matches Apps Script doPost(e) upsert keys)
+        // Optional Google Sheets POST (existing 9 keys + detailRows + Drive photos)
+        const origBtnHtml = els.btnSaveAndSubmit.innerHTML;
+        isSubmitting = true;
+        els.btnSaveAndSubmit.disabled = true;
+        els.btnSaveAndSubmit.textContent = '저장·전송 중...';
+
         const webhookUrl = getWebhookUrl();
         let sheetNote = '';
-        if (webhookUrl) {
-          try {
-            const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
-            const payload = {
-              submittedAt: `${dt} ${time}`,
-              worker: worker,
-              shift: state.shift,
-              progress: pct,
-              normal: normal,
-              caution: caution,
-              issue: issue,
-              abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
-              memo: combinedMemo
-            };
-            await fetch(webhookUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(payload)
-            });
-            sheetNote = ' (구글 시트 전송 완료)';
-          } catch (e) {
-            sheetNote = ' (구글 시트 전송 실패 — 로컬 저장 완료)';
+        try {
+          if (webhookUrl) {
+            try {
+              const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
+              const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
+              const payload = {
+                submittedAt: `${dt} ${time}`,
+                worker,
+                shift: currentShift,
+                progress: pct,
+                normal, caution, issue,
+                abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
+                memo: combinedMemo,
+                detailRows,
+                photos
+              };
+              await fetch(webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+              });
+              const photoTxt = photos.length ? `, 사진 ${photos.length}장` : '';
+              sheetNote = ` (시트 전송 완료${photoTxt})`;
+            } catch (e) {
+              sheetNote = ' (시트 전송 실패 — 로컬 저장 완료)';
+            }
           }
-        }
 
-        saveState();
-        renderAll();
-        showToast(`저장 완료! 기록 ${checkedItems.length}건 누적${sheetNote}`);
+          saveState();
+          renderAll();
+          showToast(`저장 완료! 기록 ${checkedItems.length}건 저장${sheetNote}`);
+        } finally {
+          isSubmitting = false;
+          els.btnSaveAndSubmit.disabled = false;
+          els.btnSaveAndSubmit.innerHTML = origBtnHtml;
+          if (window.lucide) lucide.createIcons({ nodes: [els.btnSaveAndSubmit] });
+        }
       });
 
       // Copy report
@@ -1394,23 +2707,7 @@
       els.btnCopyReportTop.addEventListener('click', handleCopy);
       els.btnCopyReportBottom.addEventListener('click', handleCopy);
 
-      // Monthly Plan Upload: Excel / CSV via SheetJS
-      els.btnDownloadPlanTemplate.addEventListener('click', () => {
-        if (!window.XLSX) { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
-        const header = ['일자', ...ITEMS.map((it) => `${it.id}. ${it.name}`)];
-        const rows = [header];
-        for (let d = 1; d <= 31; d++) {
-          const dayList = (state.monthlyPlan && state.monthlyPlan[d]) || [];
-          rows.push([d, ...ITEMS.map((it) => (dayList.includes(it.id) ? 'O' : ''))]);
-        }
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '월간계획표_템플릿');
-        XLSX.writeFile(wb, '월간계획표_템플릿.xlsx');
-        showToast('월간계획표_템플릿.xlsx 다운로드가 시작되었습니다.');
-      });
-
-      // Flexible Korean keyword matcher for the 17 standard inspection items
+      // Monthly Plan Excel/CSV parser (Format A Calendar + Format B Matrix)
       const ITEM_KEYWORDS = [
         { id: 1, regex: /급\s*[,/·]?\s*배기\s*[휀팬]|급배기\s*[휀팬]|배기\s*[휀팬]|급기\s*[휀팬]/ },
         { id: 2, regex: /소화기/ },
@@ -1435,29 +2732,20 @@
         const clean = String(line || '').trim();
         if (!clean) return [];
         const matched = new Set();
-        ITEM_KEYWORDS.forEach((rule) => {
-          if (rule.regex.test(clean)) matched.add(rule.id);
-        });
-        // If line says "화장실" without (남)/(여), map to both 16 and 17
-        if (!matched.has(16) && !matched.has(17) && /화장실/.test(clean)) {
-          matched.add(16);
-          matched.add(17);
-        }
+        ITEM_KEYWORDS.forEach((rule) => { if (rule.regex.test(clean)) matched.add(rule.id); });
+        if (!matched.has(16) && !matched.has(17) && /화장실/.test(clean)) { matched.add(16); matched.add(17); }
         return Array.from(matched);
       }
 
       function expandMergesToGrid(ws) {
         const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-        const merges = ws['!merges'] || [];
-        merges.forEach((m) => {
+        (ws['!merges'] || []).forEach((m) => {
           const srcVal = (aoa[m.s.r] && aoa[m.s.r][m.s.c] !== undefined) ? aoa[m.s.r][m.s.c] : '';
           for (let r = m.s.r; r <= m.e.r; r++) {
             if (!aoa[r]) aoa[r] = [];
             for (let c = m.s.c; c <= m.e.c; c++) {
               if (r === m.s.r && c === m.s.c) continue;
-              if (aoa[r][c] === undefined || aoa[r][c] === '') {
-                aoa[r][c] = srcVal;
-              }
+              if (aoa[r][c] === undefined || aoa[r][c] === '') aoa[r][c] = srcVal;
             }
           }
         });
@@ -1465,14 +2753,9 @@
       }
 
       function parseMonthlyPlanWorkbook(wb) {
-        const plan = {};
-        const unmatched = {};
-        let formatUsed = '';
-
-        // 1) Try Format B: Matrix template (월간계획표_템플릿: row header with '일자', rows 1~31 x 17 cols)
+        const plan = {}, unmatched = {};
         const matrixSheetName = wb.SheetNames.find((n) => n.includes('월간계획')) || wb.SheetNames[0];
-        const mWs = wb.Sheets[matrixSheetName];
-        const mAoa = expandMergesToGrid(mWs);
+        const mAoa = expandMergesToGrid(wb.Sheets[matrixSheetName]);
         const headerIdx = mAoa.findIndex((row) => row && row.some((c) => String(c).trim() === '일자'));
 
         if (headerIdx !== -1) {
@@ -1484,109 +2767,90 @@
             const list = [];
             for (let idx = 1; idx <= 17; idx++) {
               const cellVal = String(row[idx] ?? '').trim().toUpperCase();
-              if (['O', '0', '1', '✓', 'V', 'Y', 'YES', '●', '○'].includes(cellVal)) {
-                list.push(idx);
-                matrixCount++;
-              }
+              if (['O', '0', '1', '✓', 'V', 'Y', 'YES', '●', '○'].includes(cellVal)) { list.push(idx); matrixCount++; }
             }
             if (list.length > 0) plan[dayVal] = list;
           }
-          if (matrixCount > 0) {
-            formatUsed = '매트릭스 템플릿';
-            return { plan, unmatched, formatUsed };
-          }
+          if (matrixCount > 0) return { plan, unmatched, formatUsed: '매트릭스 템플릿' };
         }
 
-        // 2) Try Format A: Calendar grid / text-based schedule (e.g. 12월 업무일정표.xlsx)
-        const isDayNumberCell = (val) => {
-          const s = String(val ?? '').trim();
-          const m = s.match(/^(\d{1,2})\s*일?$/);
+        const isDayCell = (val) => {
+          const m = String(val ?? '').trim().match(/^(\d{1,2})\s*일?$/);
           if (!m) return null;
           const n = parseInt(m[1], 10);
           return (n >= 1 && n <= 31) ? n : null;
         };
-
         const isFooterLine = (s) => /^메모\s*[:：]?|^당직\s*[A-Z]팀|한파\s*특보/.test(s.trim());
 
         for (const sName of wb.SheetNames) {
-          const ws = wb.Sheets[sName];
-          const aoa = expandMergesToGrid(ws);
-
-          // Identify rows that look like calendar day-number rows (>= 2 day cells)
-          const dayRowIndices = [];
+          const aoa = expandMergesToGrid(wb.Sheets[sName]);
+          const dayRows = [];
           for (let r = 0; r < aoa.length; r++) {
-            const row = aoa[r] || [];
-            let dayCells = 0;
-            row.forEach((cell) => {
-              if (isDayNumberCell(cell) !== null) dayCells++;
-            });
-            if (dayCells >= 2) dayRowIndices.push(r);
+            let cnt = 0;
+            (aoa[r] || []).forEach((c) => { if (isDayCell(c) !== null) cnt++; });
+            if (cnt >= 2) dayRows.push(r);
           }
-
-          for (let i = 0; i < dayRowIndices.length; i++) {
-            const r = dayRowIndices[i];
-            const nextDayRow = dayRowIndices[i + 1] ?? aoa.length;
+          for (let i = 0; i < dayRows.length; i++) {
+            const r = dayRows[i];
+            const nextR = dayRows[i + 1] ?? aoa.length;
             const row = aoa[r] || [];
-
             for (let c = 0; c < row.length; c++) {
-              const day = isDayNumberCell(row[c]);
+              const day = isDayCell(row[c]);
               if (day === null) continue;
-
               const lines = [];
-              // Collect text from task rows between this day row and the next day row
-              for (let tr = r + 1; tr < nextDayRow; tr++) {
-                const taskCell = aoa[tr] ? aoa[tr][c] : '';
-                const text = String(taskCell ?? '').trim();
+              for (let tr = r + 1; tr < nextR; tr++) {
+                const text = String((aoa[tr] ? aoa[tr][c] : '') ?? '').trim();
                 if (!text || isFooterLine(text)) continue;
                 text.split(/\r?\n/).forEach((ln) => {
-                  const trimmed = ln.trim();
-                  if (trimmed && !isFooterLine(trimmed)) lines.push(trimmed);
+                  const t = ln.trim();
+                  if (t && !isFooterLine(t)) lines.push(t);
                 });
               }
-
               const daySet = new Set(plan[day] || []);
-              const dayUnmatched = unmatched[day] || [];
-
+              const dayUn = unmatched[day] || [];
               lines.forEach((ln) => {
                 const ids = matchTaskLineToItemIds(ln);
-                if (ids.length > 0) {
-                  ids.forEach((id) => daySet.add(id));
-                } else {
-                  if (!dayUnmatched.includes(ln)) dayUnmatched.push(ln);
-                }
+                if (ids.length > 0) ids.forEach((id) => daySet.add(id));
+                else if (!dayUn.includes(ln)) dayUn.push(ln);
               });
-
               if (daySet.size > 0) plan[day] = Array.from(daySet).sort((a, b) => a - b);
-              if (dayUnmatched.length > 0) unmatched[day] = dayUnmatched;
+              if (dayUn.length > 0) unmatched[day] = dayUn;
             }
           }
         }
-
-        const totalMapped = Object.values(plan).reduce((acc, arr) => acc + arr.length, 0);
-        if (totalMapped > 0) formatUsed = '달력형 업무일정표';
-        return { plan, unmatched, formatUsed };
+        const total = Object.values(plan).reduce((a, b) => a + b.length, 0);
+        return { plan, unmatched, formatUsed: total > 0 ? '달력형 업무일정표' : '' };
       }
+
+      els.btnDownloadPlanTemplate.addEventListener('click', () => {
+        if (!window.XLSX) { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+        const rows = [['일자', ...ITEMS.map((it) => `${it.id}. ${it.name}`)]];
+        for (let d = 1; d <= 31; d++) {
+          const dayList = (state.monthlyPlan && state.monthlyPlan[d]) || [];
+          rows.push([d, ...ITEMS.map((it) => (dayList.includes(it.id) ? 'O' : ''))]);
+        }
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, '월간계획표_템플릿');
+        XLSX.writeFile(wb, '월간계획표_템플릿.xlsx');
+      });
 
       els.inputPlanExcel.addEventListener('change', (e) => {
         const file = e.target.files[0];
-        if (!file) return;
-        if (!window.XLSX) { showToast('엑셀 파싱 라이브러리를 불러오지 못했습니다.', 'error'); return; }
+        if (!file || !window.XLSX) return;
         const reader = new FileReader();
         reader.onload = (ev) => {
           try {
             const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
             const { plan, unmatched, formatUsed } = parseMonthlyPlanWorkbook(wb);
-
             const dayCount = Object.keys(plan).filter((k) => (plan[k] || []).length > 0).length;
             const totalMapped = Object.values(plan).reduce((acc, arr) => acc + arr.length, 0);
-
             if (totalMapped === 0) {
-              showToast('인식된 점검 일정이 0건입니다. 달력형(1~31일 아래 업무 텍스트) 또는 매트릭스 템플릿 형식인지 확인해 주세요.', 'error');
+              showToast('인식된 점검 일정이 0건입니다.', 'error');
               els.planParseNotice.classList.remove('hidden');
-              els.planParseNotice.innerHTML = `<p class="font-bold text-rose-700">업로드 실패: "${esc(file.name)}"에서 17개 점검 항목과 매칭되는 일정이 발견되지 않았습니다.</p><p class="text-rose-600">달력형 일정표(일자 숫자 아래 업무명 기재) 또는 [계획표 양식(.xlsx) 다운로드]의 매트릭스 형식을 사용해 주세요.</p>`;
+              els.planParseNotice.innerHTML = `<p class="font-bold text-rose-700">업로드 실패: "${esc(file.name)}"에서 매칭되는 일정이 발견되지 않았습니다.</p>`;
               return;
             }
-
             state.monthlyPlan = plan;
             state.planUnmatched = unmatched;
             state.planSourceName = `${file.name} (${formatUsed})`;
@@ -1596,34 +2860,22 @@
             renderAll();
             showToast(`${file.name} 적용 완료: 총 ${dayCount}일, ${totalMapped}개 점검 매핑됨`);
           } catch (err) {
-            showToast('엑셀 파일을 읽는 중 오류가 발생했습니다. 파일 형식을 확인해 주세요.', 'error');
+            showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
           }
         };
         reader.readAsArrayBuffer(file);
         e.target.value = '';
       });
 
-      // Photo / Image Plan Upload
       els.inputPlanImage.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
-          state.planImageDataUrl = ev.target.result;
-          saveState();
-          renderPlanTab();
-          showToast('계획표 사진이 업로드되었습니다. 아래에서 항목을 빠르게 체크하세요.');
-        };
+        reader.onload = (ev) => { state.planImageDataUrl = ev.target.result; saveState(); renderPlanTab(); showToast('계획표 사진이 업로드되었습니다.'); };
         reader.readAsDataURL(file);
         e.target.value = '';
       });
-
-      els.btnRemovePlanImage.addEventListener('click', () => {
-        state.planImageDataUrl = '';
-        saveState();
-        renderPlanTab();
-      });
-
+      els.btnRemovePlanImage.addEventListener('click', () => { state.planImageDataUrl = ''; saveState(); renderPlanTab(); });
       els.btnRestoreDefaultPlan.addEventListener('click', () => {
         state.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
         state.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
@@ -1633,7 +2885,6 @@
         renderAll();
         showToast('기본 내장 12월 업무일정표(총 20일, 27개 항목)로 복원되었습니다.');
       });
-
       els.btnClearPlan.addEventListener('click', () => {
         state.monthlyPlan = {};
         state.planSourceName = '';
@@ -1644,11 +2895,7 @@
         showToast('월간 계획표가 초기화되었습니다.', 'info');
       });
 
-      els.mapperDaySelect.addEventListener('change', (e) => {
-        mapperDay = parseInt(e.target.value, 10) || 1;
-        renderPlanTab();
-      });
-
+      els.mapperDaySelect.addEventListener('change', (e) => { mapperDay = parseInt(e.target.value, 10) || 1; renderPlanTab(); });
       els.mapperCheckboxes.addEventListener('change', (e) => {
         const cb = e.target.closest('[data-mapper-item]');
         if (!cb) return;
@@ -1658,48 +2905,31 @@
         if (cb.checked) arr.add(id); else arr.delete(id);
         state.monthlyPlan[mapperDay] = Array.from(arr).sort((a, b) => a - b);
         if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
-        saveState();
-        renderPlanTab();
-        renderChecklistAndDashboard();
-        renderTabs();
+        saveState(); renderPlanTab(); renderChecklistAndDashboard(); renderTabs();
       });
-
       els.btnMapperSelectAll.addEventListener('click', () => {
         if (!state.monthlyPlan) state.monthlyPlan = {};
         state.monthlyPlan[mapperDay] = ITEMS.map((i) => i.id);
         if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
-        saveState();
-        renderPlanTab();
-        renderChecklistAndDashboard();
+        saveState(); renderPlanTab(); renderChecklistAndDashboard();
       });
-
       els.btnMapperClearDay.addEventListener('click', () => {
         if (!state.monthlyPlan) state.monthlyPlan = {};
         state.monthlyPlan[mapperDay] = [];
-        saveState();
-        renderPlanTab();
-        renderChecklistAndDashboard();
+        saveState(); renderPlanTab(); renderChecklistAndDashboard();
       });
 
-      // Records Filters & Excel Export
-      [els.filterItem, els.filterStatus, els.filterStartDate, els.filterEndDate].forEach((el) => {
-        el.addEventListener('change', renderRecordsTab);
-      });
+      // Records tab events
+      [els.filterItem, els.filterStatus, els.filterStartDate, els.filterEndDate].forEach((el) => el.addEventListener('change', renderRecordsTab));
       els.btnClearFilters.addEventListener('click', () => {
-        els.filterItem.value = 'all';
-        els.filterStatus.value = 'all';
-        els.filterStartDate.value = '';
-        els.filterEndDate.value = '';
+        els.filterItem.value = 'all'; els.filterStatus.value = 'all';
+        els.filterStartDate.value = ''; els.filterEndDate.value = '';
         renderRecordsTab();
       });
-
       els.btnExportRecordsExcel.addEventListener('click', () => {
         if (!window.XLSX) { showToast('엑셀 라이브러리를 불러오지 못했습니다.', 'error'); return; }
         const data = getFilteredRecords();
-        if (data.length === 0) {
-          showToast('내보낼 기록이 없습니다.', 'warning');
-          return;
-        }
+        if (data.length === 0) { showToast('내보낼 기록이 없습니다.', 'warning'); return; }
         const rows = [
           ['일자', '시간', '근무자', '근무조', '항목번호', '점검항목', '상태', '비고/코멘트', '인수인계상태', '조치내용'],
           ...data.map((r) => [r.date, r.time, r.worker, r.shift, r.itemId, r.itemName, r.status, r.note || '', r.handoverStatus || '', r.actionNote || ''])
@@ -1708,53 +2938,33 @@
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, '점검기록_DB');
         XLSX.writeFile(wb, `시설관리_점검기록_${todayISO()}.xlsx`);
-        showToast(`${data.length}건이 엑셀(.xlsx)로 다운로드되었습니다.`);
       });
 
-      // Webhook Modal
-      els.btnWebhookModal.addEventListener('click', () => {
-        els.inputWebhookUrl.value = getWebhookUrl();
-        els.modalWebhook.classList.remove('hidden');
-      });
+      // Webhook & Reset Modals
+      els.btnWebhookModal.addEventListener('click', () => { els.inputWebhookUrl.value = getWebhookUrl(); els.modalWebhook.classList.remove('hidden'); });
       els.btnCloseWebhookModal.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
       els.btnCancelWebhook.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
       els.formWebhook.addEventListener('submit', (e) => {
-        e.preventDefault();
-        setWebhookUrl(els.inputWebhookUrl.value);
-        renderHeader();
-        els.modalWebhook.classList.add('hidden');
-        showToast('연동 URL이 저장되었습니다.');
+        e.preventDefault(); setWebhookUrl(els.inputWebhookUrl.value); renderHeader();
+        els.modalWebhook.classList.add('hidden'); showToast('연동 URL이 저장되었습니다.');
       });
       els.btnClearWebhookUrl.addEventListener('click', () => {
-        els.inputWebhookUrl.value = '';
-        setWebhookUrl('');
-        renderHeader();
-        showToast('연동 URL이 삭제되었습니다.', 'info');
+        els.inputWebhookUrl.value = ''; setWebhookUrl(''); renderHeader(); showToast('연동 URL이 삭제되었습니다.', 'info');
       });
 
-      // Reset Modal
       els.btnResetModal.addEventListener('click', () => els.modalReset.classList.remove('hidden'));
       els.btnCloseResetModal.addEventListener('click', () => els.modalReset.classList.add('hidden'));
       els.btnLoadSample.addEventListener('click', () => {
-        state = buildSampleState();
-        saveState();
-        renderAll();
-        els.modalReset.classList.add('hidden');
-        showToast('테스트 샘플 데이터를 불러왔습니다.');
+        state = buildSampleState(); saveState(); renderAll();
+        els.modalReset.classList.add('hidden'); showToast('테스트 샘플 데이터를 불러왔습니다.');
       });
       els.btnClearDraft.addEventListener('click', () => {
-        state.draft = {};
-        saveState();
-        renderChecklistAndDashboard();
-        els.modalReset.classList.add('hidden');
-        showToast('현재 점검 체크 상태를 초기화했습니다.', 'info');
+        state.draft = {}; saveState(); renderChecklistAndDashboard();
+        els.modalReset.classList.add('hidden'); showToast('현재 점검 체크 상태를 초기화했습니다.', 'info');
       });
       els.btnClearAllData.addEventListener('click', () => {
-        state = buildDefaultState();
-        saveState();
-        renderAll();
-        els.modalReset.classList.add('hidden');
-        showToast('모든 기록과 인수인계 내역이 초기화되었습니다.', 'info');
+        state = buildDefaultState(); saveState(); renderAll();
+        els.modalReset.classList.add('hidden'); showToast('모든 기록과 인수인계 내역이 초기화되었습니다.', 'info');
       });
 
       renderAll();
