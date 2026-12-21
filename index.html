@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v10)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v11)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -667,36 +667,60 @@
       // [관리자 설정] 라이브 Google Apps Script 웹 앱 URL
       const DEFAULT_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby5433sDq78RErdcvqAzWmJj0syFMc5UoLh682Kb9sn39FG9reFVEi71zIadhrQ7cI/exec';
 
-      // [기본 내장] 실제 12월 업무일정표.xlsx 파싱 결과 (총 20일, 27개 점검 매핑)
-      const DEFAULT_PLAN_NAME = '12월 업무일정표 (기본 내장)';
+      // [기본 내장] 2026년 12월 업무일정표 (image_012aa3.png 전수 반영: 20일, 27개 표준 매핑 + 기타 일정 18일)
+      const DEFAULT_PLAN_VERSION = '2026-12-v11';
+      const DEFAULT_PLAN_NAME = '2026년 12월 업무일정표 (기본 내장)';
       const DEFAULT_MONTHLY_PLAN = {
-        "2": [5], "3": [15], "4": [11], "6": [17], "7": [16],
-        "8": [2, 14], "9": [3, 5], "10": [15], "13": [3], "14": [12],
-        "15": [6, 7], "16": [4], "17": [1, 10, 15], "18": [8, 11],
-        "20": [17], "21": [16], "24": [15], "28": [12], "30": [11], "31": [9, 15]
+        "2": [5],
+        "3": [10, 15],
+        "4": [11],
+        "6": [17],
+        "7": [16],
+        "8": [2, 14],
+        "9": [3, 5],
+        "10": [15],
+        "13": [3],
+        "14": [12],
+        "15": [6, 7],
+        "16": [4],
+        "17": [1, 15],
+        "18": [8, 11],
+        "20": [17],
+        "21": [16],
+        "24": [15],
+        "28": [12],
+        "30": [11],
+        "31": [9, 15]
       };
       const DEFAULT_PLAN_UNMATCHED = {
         "1": ["에너지검침"],
         "2": ["공조기 프리필터 교체"],
         "3": ["공조기 프리필터 세척"],
         "4": ["방재실 청소", "기계실 방제 작업"],
-        "7": ["펌프교번", "F&F 전직원 소방훈련", "(퇴근시간 대피훈련)"],
+        "7": ["펌프교번"],
         "10": ["난방설비(보일러) 점검"],
-        "11": ["기계실 바닥 청소(방제)", "제설장비 및 제설제 점검"],
+        "11": ["기계실 바닥 청소(방제)", "비상발전기 무부하운전", "제설장비 및 제설제 점검"],
         "14": ["펌프교번"],
         "18": ["기계실 장비 청소(방제)"],
         "21": ["펌프교번"],
-        "22": ["배수로/배수구 점검", "태양광, 연료전지 설비 점검"],
-        "23": ["배수펌프 점검", "무정전 전원장치 점검"],
+        "22": ["배수로/배수구 점검", "각층 EPS실 점검"],
+        "23": ["배수펌프 점검", "수변전설비 점검"],
         "24": ["비상발전기 무부하운전", "성탄절 연휴대비 시설물점검"],
         "25": ["성탄절 (공휴일)"],
         "28": ["펌프교번"],
         "29": ["각층 분전반 누설전류 점검"],
         "30": ["각층 분전반 누설전류 점검"],
-        "31": ["연말연시 대비 시설물점검"]
+        "31": ["연말연시 대비 시설물 특별점검"]
       };
+      const DEFAULT_PLAN_MEMO = [
+        "당직 A팀 : 시설 김용빈, 이주학 / 보안 안홍주, 이태긍",
+        "당직 B팀 : 시설 김종규, 김재환 / 보안 김민석, 임성원",
+        "당직 C팀 : 시설 신우용, 김성훈 / 보안 한석범, 허태윤",
+        "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
+      ];
 
-      const STORAGE_KEY = 'facility_v10_state';
+      const STORAGE_KEY = 'facility_v11_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
       const ITEMS = [
@@ -1086,8 +1110,10 @@
           draft: {},
           detailForms: {}, // { 'YYYY-MM-DD': { formId: { stair?, customRows?, rows: [{ values:{}, note:'', photos:[] }], savedAt } } }
           signatures: { '담당': '', '팀장': '', '소장': '' },
+          planVersion: DEFAULT_PLAN_VERSION,
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+          planMemo: cloneObj(DEFAULT_PLAN_MEMO),
           planSourceName: DEFAULT_PLAN_NAME,
           planImageDataUrl: '',
           handovers: [],
@@ -1109,8 +1135,10 @@
           },
           detailForms: {},
           signatures: { '담당': '', '팀장': '', '소장': '' },
+          planVersion: DEFAULT_PLAN_VERSION,
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+          planMemo: cloneObj(DEFAULT_PLAN_MEMO),
           planSourceName: DEFAULT_PLAN_NAME,
           planImageDataUrl: '',
           handovers: [
@@ -1135,21 +1163,52 @@
         };
       }
 
+      function isDefaultPlanSource(name) {
+        if (!name) return true;
+        return String(name).includes('기본 내장');
+      }
+
+      function normalizeLoadedState(p, fromLegacy) {
+        p.selectedDate = p.selectedDate || todayISO();
+        p.detailForms = p.detailForms || {};
+        p.signatures = p.signatures || { '담당': '', '팀장': '', '소장': '' };
+        p.draft = p.draft || {};
+        p.handovers = Array.isArray(p.handovers) ? p.handovers : [];
+        p.records = Array.isArray(p.records) ? p.records : [];
+
+        // 기본 내장 일정표를 사용 중이거나 구버전 마이그레이션 시 최신 2026-12-v11 일정표로 안전 갱신
+        const shouldRefreshDefault = !p.monthlyPlan || (isDefaultPlanSource(p.planSourceName) && (fromLegacy || p.planVersion !== DEFAULT_PLAN_VERSION));
+        if (shouldRefreshDefault) {
+          p.planVersion = DEFAULT_PLAN_VERSION;
+          p.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
+          p.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
+          p.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
+          p.planSourceName = DEFAULT_PLAN_NAME;
+        } else if (!Array.isArray(p.planMemo)) {
+          p.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
+        }
+        return p;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const p = JSON.parse(raw);
             if (p && p.draft && Array.isArray(p.handovers) && Array.isArray(p.records)) {
-              p.selectedDate = p.selectedDate || todayISO();
-              p.detailForms = p.detailForms || {};
-              p.signatures = p.signatures || { '담당': '', '팀장': '', '소장': '' };
-              if (!p.monthlyPlan) {
-                p.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
-                p.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
-                p.planSourceName = DEFAULT_PLAN_NAME;
+              return normalizeLoadedState(p, false);
+            }
+          }
+          // 구버전(v10/v9/v8) 사용자 기록·근무자명·서명 안전 마이그레이션
+          for (let i = 0; i < LEGACY_STORAGE_KEYS.length; i++) {
+            const lRaw = localStorage.getItem(LEGACY_STORAGE_KEYS[i]);
+            if (lRaw) {
+              const lp = JSON.parse(lRaw);
+              if (lp && lp.draft && Array.isArray(lp.handovers) && Array.isArray(lp.records)) {
+                const migrated = normalizeLoadedState(lp, true);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated)); } catch (e2) {}
+                return migrated;
               }
-              return p;
             }
           }
         } catch (e) {}
@@ -1177,7 +1236,7 @@
       let state = loadState();
       let activeTab = 'inspect';
       let showCompletedHandovers = false;
-      let mapperDay = new Date(state.selectedDate || todayISO()).getDate() || 1;
+      let mapperDay = (function(s){ const parts = String(s || todayISO()).split('-'); return parts.length === 3 ? (parseInt(parts[2], 10) || 1) : 1; })(state.selectedDate);
       let activeDetailFormId = null;
       let activeDetailDraft = null; // working copy inside modal
 
@@ -1321,13 +1380,26 @@
         const parts = dt.split('-');
         return parts.length === 3 ? parseInt(parts[2], 10) : new Date().getDate();
       }
+      function getDayUnmatchedTasks(day) {
+        return (state.planUnmatched && Array.isArray(state.planUnmatched[day])) ? state.planUnmatched[day] : [];
+      }
       function hasPlan() {
-        return state.monthlyPlan && Object.keys(state.monthlyPlan).some((k) => (state.monthlyPlan[k] || []).length > 0);
+        const hasMapped = state.monthlyPlan && Object.keys(state.monthlyPlan).some((k) => (state.monthlyPlan[k] || []).length > 0);
+        const hasExtra = state.planUnmatched && Object.keys(state.planUnmatched).some((k) => (state.planUnmatched[k] || []).length > 0);
+        return Boolean(hasMapped || hasExtra);
+      }
+      function isHolidayOnlyTasks(extraList) {
+        return extraList.length > 0 && extraList.every((t) => /공휴일|성탄절|추석|설날|휴무/.test(String(t)));
       }
       function getDisplayedItems() {
         const day = getSelectedDayNum();
         if (state.viewMode === 'scheduled' && hasPlan()) {
-          const ids = state.monthlyPlan[day] || [];
+          const ids = (state.monthlyPlan && Array.isArray(state.monthlyPlan[day])) ? [...state.monthlyPlan[day]] : [];
+          const extra = getDayUnmatchedTasks(day);
+          // 기타 일정(예: 배수로/배수구 점검, 각층 EPS실 점검, 배수펌프 점검 등)이 있는 날은 '13. 기타 점검' 자동 포함
+          if (extra.length > 0 && !ids.includes(13)) {
+            ids.push(13);
+          }
           return ITEMS.filter((it) => ids.includes(it.id));
         }
         return ITEMS;
@@ -1611,8 +1683,8 @@
         els.btnModeAll.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.viewMode === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
 
         if (state.viewMode === 'scheduled' && planActive) {
-          const extra = (state.planUnmatched && state.planUnmatched[day]) || [];
-          const extraTxt = extra.length ? ` · 기타 일정: ${extra.join(', ')}` : '';
+          const extra = getDayUnmatchedTasks(day);
+          const extraTxt = extra.length ? ` · 당일 기타 일정: ${extra.join(', ')}` : '';
           els.scheduleInfoText.textContent = `${day}일 예정 항목 ${displayed.length}개 표시 중 (${state.planSourceName || '월간 계획표'})${extraTxt}`;
         } else if (planActive) {
           els.scheduleInfoText.textContent = `전체 17개 항목 표시 중 (${day}일 예정: ${(state.monthlyPlan[day] || []).length}개)`;
@@ -1642,7 +1714,7 @@
         els.countPending.textContent = total - done;
 
         if (displayed.length === 0) {
-          els.checklistContainer.innerHTML = `<div class="p-8 text-center"><p class="text-sm font-semibold text-slate-700">${day}일에 예정된 점검 항목이 없습니다.</p><p class="text-xs text-slate-500 mt-1">상단의 [전체 17개 항목 보기]를 누르거나 [월간 계획표 업로드] 탭에서 항목을 선택하세요.</p></div>`;
+          els.checklistContainer.innerHTML = `<div class="p-8 text-center space-y-2"><p class="text-sm font-semibold text-slate-700">${day}일은 별도 예정된 점검 항목이 없습니다.</p><p class="text-xs text-slate-500">상단의 <strong>[전체 17개 항목 보기]</strong>를 눌러 수시 점검하거나 <strong>[월간 계획표 업로드]</strong> 탭에서 일정을 수정할 수 있습니다.</p></div>`;
           return;
         }
 
@@ -1684,6 +1756,20 @@
                   }).join('')}
                 </div>
               </div>
+              ${(it.id === 13 && getDayUnmatchedTasks(day).length > 0) ? `
+                <div class="mt-2 px-2.5 py-2 rounded-lg bg-blue-50/70 border border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-blue-800">${isHolidayOnlyTasks(getDayUnmatchedTasks(day)) ? '휴일 안내:' : '당일 세부 업무:'}</span>
+                    ${getDayUnmatchedTasks(day).map((t) => `<span class="px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-900 font-medium">${esc(t)}</span>`).join('')}
+                  </div>
+                  ${getDayUnmatchedTasks(day).some((t) => /배수펌프/.test(t)) ? `
+                    <button type="button" data-open-form="pump" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] transition shrink-0">
+                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                      <span>배수펌프 점검표 열기</span>
+                    </button>
+                  ` : ''}
+                </div>
+              ` : ''}
               <div class="mt-2 flex items-center gap-2">
                 <input type="text" data-item-note="${it.id}" value="${esc(entry.note)}" placeholder="비고 / 코멘트 입력 (수치, 위치, 특이사항 등)" class="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition" />
                 <button type="button" data-item-photo="${it.id}" title="현장 사진 첨부" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
@@ -1893,10 +1979,18 @@
           ? `현재 적용됨: ${state.planSourceName || '사용자 지정 계획표'} — 총 ${scheduledDays}일, ${totalMappedCount}개 점검 매핑됨`
           : '등록된 월간 계획표가 없습니다.';
 
-        const dayUnmatched = (state.planUnmatched && state.planUnmatched[mapperDay]) || [];
+        const dayUnmatched = getDayUnmatchedTasks(mapperDay);
+        const memoLines = Array.isArray(state.planMemo) ? state.planMemo : DEFAULT_PLAN_MEMO;
+        const noticeParts = [];
         if (dayUnmatched.length > 0) {
+          noticeParts.push(`<p class="font-bold">선택한 ${mapperDay}일의 기타 일정 (오늘 예정 화면에 '13. 기타 점검' 카드로 자동 포함):</p><p>${dayUnmatched.map((t) => esc(t)).join(' · ')}</p>`);
+        }
+        if (memoLines.length > 0) {
+          noticeParts.push(`<div class="${dayUnmatched.length > 0 ? 'mt-2 pt-2 border-t border-amber-200/80' : ''} text-[11px] text-amber-900/90 space-y-0.5"><p class="font-bold">월간 일정표 메모 / 당직 안내</p>${memoLines.map((m) => `<p>${esc(m)}</p>`).join('')}</div>`);
+        }
+        if (noticeParts.length > 0) {
           els.planParseNotice.classList.remove('hidden');
-          els.planParseNotice.innerHTML = `<p class="font-bold">선택한 ${mapperDay}일의 미매핑 업무 (17개 표준 항목 외 참고):</p><p>${dayUnmatched.map((t) => esc(t)).join(' · ')}</p>`;
+          els.planParseNotice.innerHTML = noticeParts.join('');
         } else {
           els.planParseNotice.classList.add('hidden');
           els.planParseNotice.innerHTML = '';
@@ -2080,6 +2174,10 @@
         if (openHos.length === 0) lines.push('- 없음');
         else openHos.forEach((h) => lines.push(`- [${h.status}/${h.priority}] ${h.targetItem}: ${h.content}`));
         const nextMemo = els.nextMemoInput.value.trim();
+        const dayExtras = getDayUnmatchedTasks(getSelectedDayNum());
+        if (dayExtras.length > 0 && state.viewMode === 'scheduled') {
+          lines.push('', `[당일 기타 일정 참고] ${dayExtras.join(', ')}`);
+        }
         if (nextMemo) lines.push('', `[다음 근무자 전달] ${nextMemo}`);
         return lines.join('\n');
       }
@@ -2712,7 +2810,7 @@
         { id: 1, regex: /급\s*[,/·]?\s*배기\s*[휀팬]|급배기\s*[휀팬]|배기\s*[휀팬]|급기\s*[휀팬]/ },
         { id: 2, regex: /소화기/ },
         { id: 3, regex: /조명|등기구|센서등|전등(?!\s*타이머)/ },
-        { id: 4, regex: /방화문|시스템\s*도어/ },
+        { id: 4, regex: /계단\s*방화문|방화문|시스템\s*도어/ },
         { id: 5, regex: /타이머/ },
         { id: 6, regex: /유수\s*검지/ },
         { id: 7, regex: /방화\s*스크린/ },
@@ -2877,8 +2975,10 @@
       });
       els.btnRemovePlanImage.addEventListener('click', () => { state.planImageDataUrl = ''; saveState(); renderPlanTab(); });
       els.btnRestoreDefaultPlan.addEventListener('click', () => {
+        state.planVersion = DEFAULT_PLAN_VERSION;
         state.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
         state.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
+        state.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
         state.planSourceName = DEFAULT_PLAN_NAME;
         state.viewMode = 'scheduled';
         saveState();
