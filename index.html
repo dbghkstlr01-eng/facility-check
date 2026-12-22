@@ -858,9 +858,117 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v16_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
-      const SYNC_QUEUE_KEY = 'facility_sync_queue_v15';
+      const STORAGE_KEY = 'facility_v17_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const SYNC_QUEUE_KEY = 'facility_sync_queue_v17';
+      const IDB_NAME = 'facility_photos_idb_v17';
+      const IDB_VERSION = 1;
+      const _photoMemStore = {};
+      let _idbPromise = null;
+      function openPhotoIdb() {
+        if (_idbPromise) return _idbPromise;
+        _idbPromise = new Promise((resolve) => {
+          try {
+            if (typeof indexedDB === 'undefined') { resolve(null); return; }
+            const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos');
+              if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+            };
+            req.onsuccess = (ev) => resolve(ev.target.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+        return _idbPromise;
+      }
+      function idbPutPhoto(key, dataUrl) {
+        if (!key || !dataUrl) return Promise.resolve();
+        _photoMemStore[key] = dataUrl;
+        return openPhotoIdb().then((db) => new Promise((resolve) => {
+          if (!db) { resolve(); return; }
+          try {
+            const tx = db.transaction('photos', 'readwrite');
+            tx.objectStore('photos').put(dataUrl, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) { resolve(); }
+        }));
+      }
+      function idbDeletePhoto(key) {
+        if (!key) return Promise.resolve();
+        delete _photoMemStore[key];
+        return openPhotoIdb().then((db) => new Promise((resolve) => {
+          if (!db) { resolve(); return; }
+          try {
+            const tx = db.transaction('photos', 'readwrite');
+            tx.objectStore('photos').delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) { resolve(); }
+        }));
+      }
+      function idbSetMeta(key, val) {
+        return openPhotoIdb().then((db) => new Promise((resolve) => {
+          if (!db) { resolve(); return; }
+          try {
+            const tx = db.transaction('meta', 'readwrite');
+            tx.objectStore('meta').put(val, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) { resolve(); }
+        }));
+      }
+      function resolvePhotoSrc(item) {
+        if (!item) return '';
+        if (typeof item === 'string') {
+          if (item.startsWith('data:image/')) return item;
+          if (item.startsWith('idb:')) return _photoMemStore[item] || '';
+          return item;
+        }
+        if (item.thumbUrl) return item.thumbUrl;
+        if (item.viewUrl) return item.viewUrl;
+        if (item.idbKey) return _photoMemStore[item.idbKey] || '';
+        return '';
+      }
+      function stripBase64PhotosForStorage(obj) {
+        if (!obj || typeof obj !== 'object') return obj;
+        const copy = cloneObj(obj);
+        let seq = 0;
+        const migrateArr = (arr, prefix) => {
+          if (!Array.isArray(arr)) return [];
+          return arr.map((p) => {
+            if (typeof p === 'string' && p.startsWith('data:image/')) {
+              const k = `idb:${prefix}:${Date.now()}_${seq++}`;
+              idbPutPhoto(k, p);
+              return { idbKey: k, uploaded: false };
+            }
+            return p;
+          });
+        };
+        if (copy.draft && typeof copy.draft === 'object') {
+          Object.keys(copy.draft).forEach((id) => {
+            if (copy.draft[id] && Array.isArray(copy.draft[id].photos)) {
+              copy.draft[id].photos = migrateArr(copy.draft[id].photos, `draft_${id}`);
+            }
+          });
+        }
+        if (copy.detailForms && typeof copy.detailForms === 'object') {
+          Object.keys(copy.detailForms).forEach((dt) => {
+            const forms = copy.detailForms[dt] || {};
+            Object.keys(forms).forEach((fid) => {
+              const saved = forms[fid];
+              if (!saved || !Array.isArray(saved.rows)) return;
+              saved.rows.forEach((r, rIdx) => {
+                if (r && Array.isArray(r.photos)) {
+                  r.photos = migrateArr(r.photos, `${dt}_${fid}_${rIdx}`);
+                }
+              });
+            });
+          });
+        }
+        return copy;
+      }
       const API_PIN_KEY = 'facility_api_pin';
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
@@ -1766,7 +1874,7 @@
               const lp = JSON.parse(lRaw);
               if (lp && lp.draft && Array.isArray(lp.handovers) && Array.isArray(lp.records)) {
                 const migrated = normalizeLoadedState(lp, true);
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated)); } catch (e2) {}
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stripBase64PhotosForStorage(migrated))); } catch (e2) {}
                 return migrated;
               }
             }
@@ -1778,7 +1886,8 @@
       let quotaWarnShown = false;
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const lightState = stripBase64PhotosForStorage(state);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightState));
           return true;
         } catch (e) {
           if (!quotaWarnShown) {
@@ -2076,7 +2185,7 @@
         return typeof dataUrl === 'string' && dataUrl.length > 500 && JPEG_DATAURL_RE.test(dataUrl);
       }
 
-      async function compressImageFile(file, maxWidth = 960, quality = 0.72) {
+      async function compressImageFile(file, maxWidth = 960, quality = 0.70) {
         if (!file || !String(file.type || '').startsWith('image/')) {
           throw new Error('이미지 파일만 첨부할 수 있습니다.');
         }
@@ -2899,19 +3008,21 @@
         // A) 메인 일일 점검 카드에 직접 첨부된 사진 (+ 세부점검_DB 행 생성으로 K열 사진링크 누락 방지)
         (checkedItemsList || []).forEach((it) => {
           const entry = state.draft[it.id] || {};
-          const validPhotos = (Array.isArray(entry.photos) ? entry.photos : []).filter(isValidJpegDataUrl);
+          const validPhotos = (Array.isArray(entry.photos) ? entry.photos : []).map((p) => ({ raw: p, src: resolvePhotoSrc(p) })).filter((x) => isValidJpegDataUrl(x.src));
           if (validPhotos.length > 0) {
             const formName = '일일점검';
             const rowName = `${it.id}.${it.name}`;
             const slotKey = `${formName}|${rowName}`;
-            validPhotos.forEach((dataUrl, pIdx) => {
+            validPhotos.forEach((item, pIdx) => {
               photos.push({
                 formName,
                 rowName,
+                status: entry.status || '정상',
                 slotKey,
                 index: pIdx + 1,
                 mimeType: 'image/jpeg',
-                base64Data: dataUrl
+                base64Data: item.src,
+                idbKey: (item.raw && item.raw.idbKey) || null
               });
             });
             detailRows.push({
@@ -2957,20 +3068,22 @@
               }
             });
             const note = (rowState.note || '').trim();
-            const validPhotos = (Array.isArray(rowState.photos) ? rowState.photos : []).filter(isValidJpegDataUrl);
+            const validPhotos = (Array.isArray(rowState.photos) ? rowState.photos : []).map((p) => ({ raw: p, src: resolvePhotoSrc(p) })).filter((x) => isValidJpegDataUrl(x.src));
             const photoKeys = [];
 
             if (validPhotos.length > 0) {
               const slotKey = `${formName}|${rowName}`;
               photoKeys.push(slotKey);
-              validPhotos.forEach((dataUrl, pIdx) => {
+              validPhotos.forEach((item, pIdx) => {
                 photos.push({
                   formName,
                   rowName,
+                  status: rowStatus || '정상',
                   slotKey,
                   index: pIdx + 1,
                   mimeType: 'image/jpeg',
-                  base64Data: dataUrl
+                  base64Data: item.src,
+                  idbKey: (item.raw && item.raw.idbKey) || null
                 });
               });
             }
@@ -3669,7 +3782,7 @@
               if (syncResult.authError === 'INVALID_PIN') {
                 showToast('보안 암호(PIN)가 일치하지 않습니다. 상단 [연동 URL 설정]에서 암호를 확인해 주세요. (로컬 데이터 보존됨)', 'error');
               } else {
-                showToast('서버(Apps Script)에 보안 암호(PIN)가 설정되지 않았습니다. Code_v16.gs.txt의 ACCESS_PIN을 확인해 주세요.', 'error');
+                showToast('서버(Apps Script)에 보안 암호(PIN)가 설정되지 않았습니다. Code_v17.gs.txt의 ACCESS_PIN을 확인해 주세요.', 'error');
               }
               return;
             }
@@ -4023,8 +4136,12 @@
           return Array.isArray(arr) ? arr : [];
         } catch (e) { return []; }
       }
+      let _syncQueueMem = null;
       function saveSyncQueue(arr) {
-        try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(arr || [])); } catch (e) {}
+        const list = Array.isArray(arr) ? arr : [];
+        _syncQueueMem = list;
+        idbSetMeta(SYNC_QUEUE_KEY, list);
+        try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(list)); } catch (e) {}
         renderSyncQueueUI();
       }
       function addSyncQueueItem(item) {
@@ -4098,7 +4215,7 @@
           return {
             ok: false,
             error: isHtml ? 'HTML_RESPONSE' : 'BAD_JSON',
-            message: isHtml ? 'Apps Script가 오류 HTML을 반환했습니다 (Code_v16 배포·Drive 권한 확인)' : '응답 JSON 파싱 실패'
+            message: isHtml ? 'Apps Script가 오류 HTML을 반환했습니다 (Code_v17 배포·Drive 권한 확인)' : '응답 JSON 파싱 실패'
           };
         }
       }
@@ -4150,6 +4267,7 @@
               photo: {
                 formName: p.formName,
                 rowName: p.rowName,
+                status: p.status || '정상',
                 slotKey: p.slotKey,
                 index: p.index || 1,
                 replaceSlot: (p.index || 1) === 1,
@@ -4179,6 +4297,7 @@
                   if (pJson && pJson.viewUrl) {
                     if (!out.photoLinks[p.slotKey]) out.photoLinks[p.slotKey] = [];
                     out.photoLinks[p.slotKey].push(pJson.viewUrl);
+                    if (p.idbKey) idbDeletePhoto(p.idbKey);
                   }
                   break;
                 }
@@ -4435,12 +4554,18 @@
 
         if (remoteReportCache && remoteReportCache.startDate === startDate && remoteReportCache.endDate === endDate && remoteReportCache.shift === shiftFilter && remoteReportCache.formName === formFilter) {
           const photoItems = [];
-          (remoteReportCache.detailRows || []).forEach((dr) => {
-            (dr.photoLinks || []).forEach((u, idx) => {
-              photoItems.push({ date: dr.date, shift: dr.shift, formName: dr.formName, rowName: dr.rowName, loc: dr.location || '', note: dr.note || '', src: driveThumbFromUrl(u), originalUrl: u, caption: `Drive #${idx + 1}` });
+          if (Array.isArray(remoteReportCache.photoLedger) && remoteReportCache.photoLedger.length > 0) {
+            remoteReportCache.photoLedger.forEach((pl, idx) => {
+              photoItems.push({ date: pl.date, shift: pl.shift, formName: pl.formName, rowName: pl.rowName, loc: pl.worker || '', note: pl.status ? `상태: ${pl.status}` : '', src: pl.thumbUrl || driveThumbFromUrl(pl.viewUrl), originalUrl: pl.viewUrl, caption: `증빙 #${idx + 1}` });
             });
-          });
-          return { summaryRows: remoteReportCache.summaryRows || [], detailRows: remoteReportCache.detailRows || [], photoItems, source: 'Google 시트 조회 데이터' };
+          } else {
+            (remoteReportCache.detailRows || []).forEach((dr) => {
+              (dr.photoLinks || []).forEach((u, idx) => {
+                photoItems.push({ date: dr.date, shift: dr.shift, formName: dr.formName, rowName: dr.rowName, loc: dr.location || '', note: dr.note || '', src: driveThumbFromUrl(u), originalUrl: u, caption: `Drive #${idx + 1}` });
+              });
+            });
+          }
+          return { summaryRows: remoteReportCache.summaryRows || [], detailRows: remoteReportCache.detailRows || [], photoItems, source: 'Google 시트 조회 데이터 (증빙사진_대장 연동)' };
         }
         const local = collectLocalReportData(startDate, endDate, shiftFilter, formFilter);
         return Object.assign({}, local, { source: '로컬 기기 저장 데이터' });
@@ -4614,7 +4739,8 @@
             remoteReportCache = {
               startDate, endDate, shift, formName,
               summaryRows: json.summaryRows || [],
-              detailRows: json.detailRows || []
+              detailRows: json.detailRows || [],
+              photoLedger: json.photoLedger || []
             };
             if (reportSourceBadge) {
               reportSourceBadge.textContent = 'Google 시트 연동 데이터';
