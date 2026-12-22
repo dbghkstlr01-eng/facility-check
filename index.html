@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v11)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v12)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -562,10 +562,26 @@
         </div>
         <button id="btnCloseWebhookModal" type="button" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form id="formWebhook" class="space-y-3">
-        <input id="inputWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <div class="flex items-center justify-between">
-          <button id="btnClearWebhookUrl" type="button" class="text-xs text-rose-600 hover:underline font-medium">URL 삭제</button>
+      <form id="formWebhook" class="space-y-3.5">
+        <div>
+          <label for="inputWebhookUrl" class="block text-xs font-semibold text-slate-700 mb-1">Apps Script 웹 앱 URL</label>
+          <input id="inputWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="inputApiPin" class="block text-xs font-semibold text-slate-700 mb-1">보안 암호 (PIN)</label>
+          <div class="relative flex items-center">
+            <input id="inputApiPin" type="password" autocomplete="off" placeholder="Apps Script에 설정한 보안 암호 입력" class="w-full pl-3 pr-16 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button id="btnTogglePinVisibility" type="button" class="absolute right-2 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition">보기</button>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+            최초 1회만 입력하면 이 기기 브라우저에 자동 저장되며, 저장소 코드에는 남지 않습니다.
+          </p>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-3">
+            <button id="btnClearWebhookUrl" type="button" class="text-xs text-rose-600 hover:underline font-medium">URL 삭제</button>
+            <button id="btnClearApiPin" type="button" class="text-xs text-amber-700 hover:underline font-medium">암호 삭제</button>
+          </div>
           <div class="flex items-center gap-2">
             <button id="btnCancelWebhook" type="button" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
             <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">저장</button>
@@ -719,8 +735,9 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v11_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v12_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const API_PIN_KEY = 'facility_api_pin';
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
       const ITEMS = [
@@ -1232,6 +1249,26 @@
           else localStorage.removeItem(WEBHOOK_KEY);
         } catch (e) {}
       }
+      function getApiPin() {
+        try {
+          const v = localStorage.getItem(API_PIN_KEY);
+          return v ? v.trim() : '';
+        } catch (e) {
+          return '';
+        }
+      }
+      function setApiPin(pin) {
+        try {
+          if (pin && pin.trim()) localStorage.setItem(API_PIN_KEY, pin.trim());
+          else localStorage.removeItem(API_PIN_KEY);
+        } catch (e) {}
+      }
+      function buildPinQueryUrl(baseUrl) {
+        const pin = getApiPin();
+        if (!baseUrl || !pin) return baseUrl;
+        const sep = baseUrl.includes('?') ? '&' : '?';
+        return `${baseUrl}${sep}pin=${encodeURIComponent(pin)}`;
+      }
 
       let state = loadState();
       let activeTab = 'inspect';
@@ -1335,6 +1372,9 @@
         btnCancelWebhook: document.getElementById('btnCancelWebhook'),
         formWebhook: document.getElementById('formWebhook'),
         inputWebhookUrl: document.getElementById('inputWebhookUrl'),
+        inputApiPin: document.getElementById('inputApiPin'),
+        btnTogglePinVisibility: document.getElementById('btnTogglePinVisibility'),
+        btnClearApiPin: document.getElementById('btnClearApiPin'),
         btnClearWebhookUrl: document.getElementById('btnClearWebhookUrl'),
         modalReset: document.getElementById('modalReset'),
         btnResetModal: document.getElementById('btnResetModal'),
@@ -1629,7 +1669,18 @@
         els.inputDate.value = state.selectedDate || todayISO();
         els.inputInspector.value = state.inspector || '';
         els.selectShift.value = state.shift || '주간';
-        els.webhookStatusDot.className = `w-2 h-2 rounded-full ${getWebhookUrl() ? 'bg-emerald-400' : 'bg-amber-400'}`;
+        const _wUrl = getWebhookUrl();
+        const _wPin = getApiPin();
+        if (_wUrl && _wPin) {
+          els.webhookStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          els.webhookStatusDot.title = '연동 URL 및 보안 암호(PIN) 설정됨';
+        } else if (_wUrl) {
+          els.webhookStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          els.webhookStatusDot.title = '연동 URL 설정됨 · 보안 암호(PIN) 미입력';
+        } else {
+          els.webhookStatusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          els.webhookStatusDot.title = '연동 URL 미설정';
+        }
         renderSignaturesIntoPrint();
       }
 
@@ -2756,13 +2807,26 @@
         els.btnSaveAndSubmit.textContent = '저장·전송 중...';
 
         const webhookUrl = getWebhookUrl();
+        const apiPin = getApiPin();
         let sheetNote = '';
+        let toastType = 'success';
         try {
+          // 로컬 데이터는 어떤 경우에도 먼저 안전하게 보존
+          saveState();
+          renderAll();
+
           if (webhookUrl) {
+            if (!apiPin) {
+              sheetNote = ' (보안 암호 미입력 — 로컬 저장만 완료)';
+              toastType = 'warning';
+              showToast('보안 암호(PIN)가 입력되지 않아 로컬에만 저장되었습니다. 상단 [연동 URL 설정]에서 암호를 입력해 주세요.', 'warning');
+              return;
+            }
             try {
               const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
               const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
               const payload = {
+                pin: apiPin,
                 submittedAt: `${dt} ${time}`,
                 worker,
                 shift: currentShift,
@@ -2773,22 +2837,37 @@
                 detailRows,
                 photos
               };
-              await fetch(webhookUrl, {
+              const resp = await fetch(webhookUrl, {
                 method: 'POST',
-                mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify(payload)
               });
+              let resJson = null;
+              try {
+                const txt = await resp.text();
+                resJson = txt ? JSON.parse(txt) : null;
+              } catch (parseErr) {
+                resJson = null;
+              }
+              if (resJson && resJson.ok === false) {
+                if (resJson.error === 'INVALID_PIN') {
+                  showToast('보안 암호(PIN)가 일치하지 않습니다. 상단 [연동 URL 설정]에서 암호를 확인해 주세요. (로컬 데이터 보존됨)', 'error');
+                } else if (resJson.error === 'PIN_NOT_CONFIGURED') {
+                  showToast('서버(Apps Script)에 보안 암호(PIN)가 설정되지 않았습니다. Code.gs의 ACCESS_PIN을 확인해 주세요.', 'error');
+                } else {
+                  showToast(resJson.message || '구글 시트 전송 오류 (로컬 데이터 보존됨)', 'error');
+                }
+                return;
+              }
               const photoTxt = photos.length ? `, 사진 ${photos.length}장` : '';
               sheetNote = ` (시트 전송 완료${photoTxt})`;
             } catch (e) {
-              sheetNote = ' (시트 전송 실패 — 로컬 저장 완료)';
+              sheetNote = ' (시트 연결 실패 — 로컬 저장 완료)';
+              toastType = 'warning';
             }
           }
 
-          saveState();
-          renderAll();
-          showToast(`저장 완료! 기록 ${checkedItems.length}건 저장${sheetNote}`);
+          showToast(`저장 완료! 기록 ${checkedItems.length}건 저장${sheetNote}`, toastType);
         } finally {
           isSubmitting = false;
           els.btnSaveAndSubmit.disabled = false;
@@ -3041,15 +3120,33 @@
       });
 
       // Webhook & Reset Modals
-      els.btnWebhookModal.addEventListener('click', () => { els.inputWebhookUrl.value = getWebhookUrl(); els.modalWebhook.classList.remove('hidden'); });
+      els.btnWebhookModal.addEventListener('click', () => {
+        els.inputWebhookUrl.value = getWebhookUrl();
+        els.inputApiPin.value = getApiPin();
+        els.inputApiPin.type = 'password';
+        els.btnTogglePinVisibility.textContent = '보기';
+        els.modalWebhook.classList.remove('hidden');
+      });
+      els.btnTogglePinVisibility.addEventListener('click', () => {
+        const isPwd = els.inputApiPin.type === 'password';
+        els.inputApiPin.type = isPwd ? 'text' : 'password';
+        els.btnTogglePinVisibility.textContent = isPwd ? '숨기기' : '보기';
+      });
       els.btnCloseWebhookModal.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
       els.btnCancelWebhook.addEventListener('click', () => els.modalWebhook.classList.add('hidden'));
       els.formWebhook.addEventListener('submit', (e) => {
-        e.preventDefault(); setWebhookUrl(els.inputWebhookUrl.value); renderHeader();
-        els.modalWebhook.classList.add('hidden'); showToast('연동 URL이 저장되었습니다.');
+        e.preventDefault();
+        setWebhookUrl(els.inputWebhookUrl.value);
+        setApiPin(els.inputApiPin.value);
+        renderHeader();
+        els.modalWebhook.classList.add('hidden');
+        showToast(getApiPin() ? '연동 URL 및 보안 암호(PIN)가 기기에 저장되었습니다.' : '연동 URL이 저장되었습니다. (보안 암호 미입력)');
       });
       els.btnClearWebhookUrl.addEventListener('click', () => {
         els.inputWebhookUrl.value = ''; setWebhookUrl(''); renderHeader(); showToast('연동 URL이 삭제되었습니다.', 'info');
+      });
+      els.btnClearApiPin.addEventListener('click', () => {
+        els.inputApiPin.value = ''; setApiPin(''); renderHeader(); showToast('저장된 보안 암호(PIN)가 삭제되었습니다.', 'info');
       });
 
       els.btnResetModal.addEventListener('click', () => els.modalReset.classList.remove('hidden'));
