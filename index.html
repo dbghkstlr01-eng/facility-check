@@ -24,7 +24,43 @@
     .toast-enter { animation: fadeSlideIn 0.2s ease-out forwards; }
 
     /* Print-ready styling for digitized paper forms */
+    .official-report-photo-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .official-print-section {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
     @media print {
+      body.printing-official-report > *:not(#modalOfficialReport) {
+        display: none !important;
+      }
+      body.printing-official-report #modalOfficialReport {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      body.printing-official-report #modalOfficialReport .official-modal-shell {
+        max-width: none !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      body.printing-official-report #modalOfficialReport .official-report-photo-card {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      body.printing-official-report #modalOfficialReport .official-print-break {
+        break-before: page;
+        page-break-before: always;
+      }
       @page { size: A4 landscape; margin: 10mm; }
       body * { visibility: hidden !important; }
       #printArea, #printArea * { visibility: visible !important; }
@@ -372,6 +408,71 @@
 
     <!-- ==================== TAB 3: 누적 기록 & 출력 ==================== -->
     <section id="tab-records" class="hidden space-y-4">
+      <!-- Official Period Report & Photo Attachment Sheet -->
+      <div class="bg-white rounded-2xl shadow-sm border border-indigo-200 p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+              <h2 class="text-base font-bold text-slate-900">공식 점검표 & 증빙사진 보고서 출력</h2>
+              <span id="officialReportSourceBadge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">로컬 기록 기준</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">특정일·기간별 요약표, 세부 점검 내역, 결재 서명란, 증빙사진 첨부 대지를 한 번에 인쇄/PDF/엑셀로 출력합니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnQuickRangeToday" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">오늘</button>
+            <button id="btnQuickRangeWeek" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">이번 주</button>
+            <button id="btnQuickRangeMonth" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">이번 달</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+          <div>
+            <label for="reportStartDate" class="block font-semibold text-slate-600 mb-1">보고서 시작일</label>
+            <input id="reportStartDate" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="reportEndDate" class="block font-semibold text-slate-600 mb-1">보고서 종료일</label>
+            <input id="reportEndDate" type="date" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="reportShiftFilter" class="block font-semibold text-slate-600 mb-1">근무조</label>
+            <select id="reportShiftFilter" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">전체 근무조</option>
+              <option value="주간">주간</option>
+              <option value="야간">야간</option>
+              <option value="당직">당직</option>
+            </select>
+          </div>
+          <div>
+            <label for="reportFormFilter" class="block font-semibold text-slate-600 mb-1">점검표명</label>
+            <select id="reportFormFilter" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">전체 점검표</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnFetchSheetRange" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>시트에서 불러오기(PIN)</span>
+            </button>
+            <span id="officialReportStatusText" class="text-[11px] text-slate-500">기간을 선택한 뒤 미리보기 또는 시트 조회를 누르세요.</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnExportOfficialExcel" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>기간 보고서 엑셀(.xlsx)</span>
+            </button>
+            <button id="btnOpenOfficialReport" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>공식 보고서 인쇄 / PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -578,7 +679,28 @@
             최초 1회만 입력하면 이 기기 브라우저에 자동 저장되며, 저장소 코드에는 남지 않습니다.
           </p>
         </div>
-        <div class="flex items-center justify-between pt-1">
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btnTestWebhook" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+            <span>연결 테스트 (GET+PIN)</span>
+          </button>
+          <button id="btnRetrySyncQueue" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>대기열 재전송 (<span id="syncQueueCountBadge">0</span>)</span>
+          </button>
+          <button id="btnCleanupOldPhotos" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <span>오래된 로컬 사진 정리</span>
+          </button>
+        </div>
+        <div id="webhookTestStatus" class="hidden text-[11px] rounded-lg px-3 py-2 border leading-relaxed"></div>
+        <div id="syncQueueDetailWrap" class="hidden text-[11px] rounded-lg px-3 py-2 bg-amber-50/70 border border-amber-200 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-900">미전송 / 실패 대기 내역</span>
+            <button id="btnClearSyncQueue" type="button" class="text-[10px] font-semibold text-rose-600 hover:underline">대기열 비우기</button>
+          </div>
+          <div id="syncQueueDetailList" class="text-amber-800 space-y-0.5 max-h-24 overflow-y-auto"></div>
+        </div>
+        <div class="flex items-center justify-between pt-1 border-t border-slate-100">
           <div class="flex items-center gap-3">
             <button id="btnClearWebhookUrl" type="button" class="text-xs text-rose-600 hover:underline font-medium">URL 삭제</button>
             <button id="btnClearApiPin" type="button" class="text-xs text-amber-700 hover:underline font-medium">암호 삭제</button>
@@ -736,8 +858,9 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v14_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v16_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const SYNC_QUEUE_KEY = 'facility_sync_queue_v15';
       const API_PIN_KEY = 'facility_api_pin';
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
@@ -1652,8 +1775,21 @@
         return buildDefaultState();
       }
 
+      let quotaWarnShown = false;
       function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return true;
+        } catch (e) {
+          if (!quotaWarnShown) {
+            quotaWarnShown = true;
+            const msg = (e && (e.name === 'QuotaExceededError' || e.code === 22))
+              ? '기기 저장공간(localStorage)이 가득 찼습니다. [연동 URL 설정] > [오래된 로컬 사진 정리]를 눌러 용량을 확보해 주세요.'
+              : ('로컬 저장 오류: ' + (e && e.message ? e.message : '알 수 없음'));
+            try { showToast(msg, 'error'); } catch (tErr) {}
+          }
+          return false;
+        }
       }
 
       function getWebhookUrl() {
@@ -1940,7 +2076,7 @@
         return typeof dataUrl === 'string' && dataUrl.length > 500 && JPEG_DATAURL_RE.test(dataUrl);
       }
 
-      async function compressImageFile(file, maxWidth = 1024, quality = 0.78) {
+      async function compressImageFile(file, maxWidth = 960, quality = 0.72) {
         if (!file || !String(file.type || '').startsWith('image/')) {
           throw new Error('이미지 파일만 첨부할 수 있습니다.');
         }
@@ -2760,7 +2896,7 @@
         const detailRows = [];
         const photos = [];
 
-        // A) 메인 일일 점검 카드에 직접 첨부된 사진
+        // A) 메인 일일 점검 카드에 직접 첨부된 사진 (+ 세부점검_DB 행 생성으로 K열 사진링크 누락 방지)
         (checkedItemsList || []).forEach((it) => {
           const entry = state.draft[it.id] || {};
           const validPhotos = (Array.isArray(entry.photos) ? entry.photos : []).filter(isValidJpegDataUrl);
@@ -2777,6 +2913,16 @@
                 mimeType: 'image/jpeg',
                 base64Data: dataUrl
               });
+            });
+            detailRows.push({
+              formName,
+              rowName,
+              location: '',
+              results: `상태:${entry.status || '정상'}`,
+              note: String(entry.note || '').trim(),
+              status: entry.status || '정상',
+              photoCount: validPhotos.length,
+              photoKeys: [slotKey]
             });
           }
         });
@@ -2800,6 +2946,14 @@
               if (c.type === 'status') {
                 if (v === 'X') rowStatus = '이상';
                 else if (v === '△' && rowStatus !== '이상') rowStatus = '주의';
+              } else if (c.compareType === 'leakMa') {
+                const nm = parseNum(v);
+                if (nm !== null && nm >= 30) rowStatus = '이상';
+                else if (nm !== null && nm >= 10 && rowStatus !== '이상') rowStatus = '주의';
+              } else if (c.compareType === 'upsLoad') {
+                const nm = parseNum(v);
+                if (nm !== null && nm > 90) rowStatus = '이상';
+                else if (nm !== null && nm > 70 && rowStatus !== '이상') rowStatus = '주의';
               }
             });
             const note = (rowState.note || '').trim();
@@ -3398,11 +3552,13 @@
         const dt = state.selectedDate || todayISO();
         const currentShift = state.shift;
 
-        // Upsert by (date, shift)
-        state.records = state.records.filter((r) => !(r.date === dt && r.shift === currentShift));
+        // Upsert by (date, normalizeWorker(worker)) — 동일 일자·동일 점검자면 최종본으로 완전 교체, 다른 점검자는 보존
+        const workerKey = normalizeWorker(worker);
+        state.records = state.records.filter((r) => !(r.date === dt && normalizeWorker(r.worker) === workerKey));
         state.handovers = state.handovers.filter((h) => {
-          const sameKey = h.date === dt && h.shift === currentShift;
-          const sameLegacy = !h.date && h.createdAt && h.createdAt.startsWith(dt) && h.author && h.author.includes(`(${currentShift})`);
+          const hw = normalizeWorker(h.worker || (h.author ? String(h.author).split('(')[0] : ''));
+          const sameKey = h.date === dt && hw === workerKey;
+          const sameLegacy = !h.date && h.createdAt && h.createdAt.startsWith(dt) && hw === workerKey;
           return !(sameKey || sameLegacy);
         });
 
@@ -3489,52 +3645,67 @@
               showToast('보안 암호(PIN)가 입력되지 않아 로컬에만 저장되었습니다. 상단 [연동 URL 설정]에서 암호를 입력해 주세요.', 'warning');
               return;
             }
-            try {
-              const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
-              const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
-              const payload = {
-                pin: apiPin,
-                submittedAt: `${dt} ${time}`,
-                worker,
+            const pct = displayed.length ? Math.round((checkedItems.length / displayed.length) * 100) : 0;
+            const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
+            const recordPayload = {
+              action: 'saveRecord',
+              pin: apiPin,
+              submittedAt: `${dt} ${time}`,
+              targetDate: dt,
+              worker: workerKey,
+              shift: currentShift,
+              progress: pct,
+              normal, caution, issue,
+              abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
+              memo: combinedMemo,
+              detailRows
+            };
+
+            const syncResult = await runTwoStepSync(webhookUrl, apiPin, recordPayload, photos, (label) => {
+              els.btnSaveAndSubmit.textContent = label;
+            });
+
+            if (syncResult.authError) {
+              if (syncResult.authError === 'INVALID_PIN') {
+                showToast('보안 암호(PIN)가 일치하지 않습니다. 상단 [연동 URL 설정]에서 암호를 확인해 주세요. (로컬 데이터 보존됨)', 'error');
+              } else {
+                showToast('서버(Apps Script)에 보안 암호(PIN)가 설정되지 않았습니다. Code_v16.gs.txt의 ACCESS_PIN을 확인해 주세요.', 'error');
+              }
+              return;
+            }
+
+            if (!syncResult.recordOk) {
+              addSyncQueueItem({
+                id: `${dt}|${currentShift}|record`,
+                date: dt,
                 shift: currentShift,
-                progress: pct,
-                normal, caution, issue,
-                abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
-                memo: combinedMemo,
-                detailRows,
-                photos
-              };
-              const resp = await fetch(webhookUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(payload)
+                type: 'record',
+                label: `${dt} ${currentShift} 점검 기록 (사진 ${photos.length}장 포함)`,
+                reason: syncResult.errorMsg || '알 수 없는 오류',
+                at: `${dt} ${time}`
               });
-              let resJson = null;
-              try {
-                const txt = await resp.text();
-                resJson = txt ? JSON.parse(txt) : null;
-              } catch (parseErr) {
-                resJson = null;
-              }
-              if (resJson && resJson.ok === false) {
-                if (resJson.error === 'INVALID_PIN') {
-                  showToast('보안 암호(PIN)가 일치하지 않습니다. 상단 [연동 URL 설정]에서 암호를 확인해 주세요. (로컬 데이터 보존됨)', 'error');
-                } else if (resJson.error === 'PIN_NOT_CONFIGURED') {
-                  showToast('서버(Apps Script)에 보안 암호(PIN)가 설정되지 않았습니다. Code.gs의 ACCESS_PIN을 확인해 주세요.', 'error');
-                } else {
-                  showToast(resJson.message || '구글 시트 전송 오류 (로컬 데이터 보존됨)', 'error');
-                }
-                return;
-              }
-              const photoTxt = photos.length ? `, 사진 ${photos.length}장` : '';
-              sheetNote = ` (시트 전송 완료${photoTxt})`;
-            } catch (e) {
-              sheetNote = ' (시트 연결 실패 — 로컬 저장 완료)';
+              sheetNote = ` (시트 전송 실패: ${syncResult.errorMsg} — 대기열 저장됨)`;
               toastType = 'warning';
+            } else if (photos.length > 0 && syncResult.failedPhotos > 0) {
+              addSyncQueueItem({
+                id: `${dt}|${currentShift}|photos`,
+                date: dt,
+                shift: currentShift,
+                type: 'photos',
+                label: `${dt} ${currentShift} 사진 ${syncResult.failedPhotos}/${photos.length}장 미전송`,
+                reason: syncResult.lastPhotoError || '사진 업로드 오류',
+                at: `${dt} ${time}`
+              });
+              sheetNote = ` (기록 전송 완료 · 사진 ${syncResult.uploadedPhotos}/${photos.length}장 완료, 실패 ${syncResult.failedPhotos}장: ${syncResult.lastPhotoError})`;
+              toastType = 'warning';
+            } else {
+              removeSyncQueueForDateShift(dt, currentShift);
+              const photoTxt = photos.length ? `, 사진 ${syncResult.uploadedPhotos}장 Drive 저장` : '';
+              sheetNote = ` (시트 전송 완료${photoTxt})`;
             }
           }
 
-          showToast(`저장 완료! 기록 ${checkedItems.length}건 저장${sheetNote}`, toastType);
+                    showToast(`저장 완료! 기록 ${checkedItems.length}건 저장${sheetNote}`, toastType);
         } finally {
           isSubmitting = false;
           els.btnSaveAndSubmit.disabled = false;
@@ -3832,7 +4003,720 @@
       });
 
       renderAll();
-    })();
+    
+      // ==================== v15: 안정화 2단계 연동 · 진단 · 재전송 대기열 · 공식 기간 보고서 ====================
+      function normalizeWorker(s) {
+        return String(s === undefined || s === null ? '' : s).replace(/\s+/g, ' ').trim();
+      }
+
+      function nowTimeStr() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      let remoteReportCache = null; // { summaryRows, detailRows, startDate, endDate, shift, formName }
+
+      function loadSyncQueue() {
+        try {
+          const raw = localStorage.getItem(SYNC_QUEUE_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function saveSyncQueue(arr) {
+        try { localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(arr || [])); } catch (e) {}
+        renderSyncQueueUI();
+      }
+      function addSyncQueueItem(item) {
+        const q = loadSyncQueue().filter((x) => x.id !== item.id);
+        q.unshift(item);
+        saveSyncQueue(q.slice(0, 30));
+      }
+      function removeSyncQueueForDateShift(dt, shift) {
+        const q = loadSyncQueue().filter((x) => !(x.date === dt && x.shift === shift));
+        saveSyncQueue(q);
+      }
+      function renderSyncQueueUI() {
+        const q = loadSyncQueue();
+        const badge = document.getElementById('syncQueueCountBadge');
+        const wrap = document.getElementById('syncQueueDetailWrap');
+        const list = document.getElementById('syncQueueDetailList');
+        if (badge) badge.textContent = String(q.length);
+        if (wrap && list) {
+          if (q.length === 0) {
+            wrap.classList.add('hidden');
+            list.innerHTML = '';
+          } else {
+            wrap.classList.remove('hidden');
+            list.innerHTML = q.map((item) => `<div>• <strong>${esc(item.label)}</strong> — ${esc(item.reason || '')}</div>`).join('');
+          }
+        }
+      }
+
+      function classifyFetchError(err) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return '네트워크 오프라인';
+        }
+        if (err && err.name === 'AbortError') {
+          return '요청 시간 초과(타임아웃)';
+        }
+        const msg = String(err && err.message ? err.message : err || '');
+        if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+          return '네트워크/CORS 차단 (Apps Script 배포 권한·새 버전 여부 확인)';
+        }
+        return msg || '알 수 없는 연결 오류';
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        let timer = null;
+        if (controller && timeoutMs > 0) {
+          timer = setTimeout(() => { try { controller.abort(); } catch (e) {} }, timeoutMs);
+        }
+        try {
+          const opts = Object.assign({}, options || {});
+          if (controller) opts.signal = controller.signal;
+          const resp = await fetch(url, opts);
+          return resp;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function parseAppsScriptJson(resp) {
+        if (!resp.ok) {
+          return { ok: false, error: `HTTP_${resp.status}`, message: `HTTP 오류(${resp.status})` };
+        }
+        const txt = await resp.text();
+        if (!txt) {
+          return { ok: true };
+        }
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          const isHtml = /<html|<!doctype/i.test(txt);
+          return {
+            ok: false,
+            error: isHtml ? 'HTML_RESPONSE' : 'BAD_JSON',
+            message: isHtml ? 'Apps Script가 오류 HTML을 반환했습니다 (Code_v16 배포·Drive 권한 확인)' : '응답 JSON 파싱 실패'
+          };
+        }
+      }
+
+      async function runTwoStepSync(webhookUrl, apiPin, recordPayload, photos, onProgress) {
+        const out = {
+          recordOk: false,
+          authError: null,
+          errorMsg: '',
+          uploadedPhotos: 0,
+          failedPhotos: 0,
+          lastPhotoError: '',
+          photoLinks: {}
+        };
+
+        // Step 1: lightweight record & detailRows (no base64 photos!)
+        try {
+          if (onProgress) onProgress('1/2 기록 전송 중...');
+          const resp = await fetchWithTimeout(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(recordPayload)
+          }, 30000);
+          const json = await parseAppsScriptJson(resp);
+          if (json && json.ok === false) {
+            if (json.error === 'INVALID_PIN' || json.error === 'PIN_NOT_CONFIGURED') {
+              out.authError = json.error;
+              return out;
+            }
+            out.errorMsg = json.message || json.error || '시트 저장 실패';
+            return out;
+          }
+          out.recordOk = true;
+        } catch (err) {
+          out.errorMsg = classifyFetchError(err);
+          return out;
+        }
+
+        // Step 2: upload photos one-by-one with 1 automatic retry per photo
+        if (Array.isArray(photos) && photos.length > 0) {
+          for (let i = 0; i < photos.length; i++) {
+            const p = photos[i];
+            const uploadBody = {
+              action: 'uploadPhoto',
+              pin: apiPin,
+              targetDate: recordPayload.targetDate,
+              worker: normalizeWorker(recordPayload.worker || ''),
+              shift: recordPayload.shift,
+              photo: {
+                formName: p.formName,
+                rowName: p.rowName,
+                slotKey: p.slotKey,
+                index: p.index || 1,
+                replaceSlot: (p.index || 1) === 1,
+                mimeType: p.mimeType || 'image/jpeg',
+                base64Data: p.base64Data
+              }
+            };
+            let okThis = false;
+            let lastErr = '';
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                if (onProgress) onProgress(`2/2 사진 업로드 (${i + 1}/${photos.length})${attempt ? ' 재시도' : ''}...`);
+                const pResp = await fetchWithTimeout(webhookUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify(uploadBody)
+                }, 45000);
+                const pJson = await parseAppsScriptJson(pResp);
+                if (pJson && pJson.ok === false) {
+                  lastErr = pJson.message || pJson.error || '사진 업로드 실패';
+                  if (pJson.error === 'INVALID_PIN' || pJson.error === 'PIN_NOT_CONFIGURED') {
+                    out.authError = pJson.error;
+                    break;
+                  }
+                } else {
+                  okThis = true;
+                  if (pJson && pJson.viewUrl) {
+                    if (!out.photoLinks[p.slotKey]) out.photoLinks[p.slotKey] = [];
+                    out.photoLinks[p.slotKey].push(pJson.viewUrl);
+                  }
+                  break;
+                }
+              } catch (pErr) {
+                lastErr = classifyFetchError(pErr);
+              }
+            }
+            if (okThis) out.uploadedPhotos++;
+            else {
+              out.failedPhotos++;
+              out.lastPhotoError = lastErr;
+            }
+            if (out.authError) break;
+          }
+        }
+        return out;
+      }
+
+      // Connection test & queue buttons inside #modalWebhook
+      function setWebhookStatus(msg, tone) {
+        const box = document.getElementById('webhookTestStatus');
+        if (!box) return;
+        box.classList.remove('hidden');
+        const cls = tone === 'ok'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : tone === 'warn'
+            ? 'bg-amber-50 border-amber-200 text-amber-800'
+            : 'bg-rose-50 border-rose-200 text-rose-800';
+        box.className = `text-[11px] rounded-lg px-3 py-2 border leading-relaxed ${cls}`;
+        box.textContent = msg;
+      }
+
+      const btnTestWebhook = document.getElementById('btnTestWebhook');
+      if (btnTestWebhook) {
+        btnTestWebhook.addEventListener('click', async () => {
+          const url = (els.inputWebhookUrl.value || getWebhookUrl() || '').trim();
+          const pin = (els.inputApiPin.value || getApiPin() || '').trim();
+          if (!url) { setWebhookStatus('Apps Script 웹 앱 URL을 먼저 입력해 주세요.', 'warn'); return; }
+          if (!pin) { setWebhookStatus('보안 암호(PIN)를 먼저 입력해 주세요.', 'warn'); return; }
+          setWebhookStatus('연결 테스트 중... (최대 15초)', 'warn');
+          try {
+            const sep = url.includes('?') ? '&' : '?';
+            const resp = await fetchWithTimeout(`${url}${sep}action=ping&pin=${encodeURIComponent(pin)}`, { method: 'GET' }, 15000);
+            const json = await parseAppsScriptJson(resp);
+            if (json && json.ok) {
+              setWebhookStatus(`✅ 연결 성공! (${json.version || 'v12+'}) ${json.message || 'PIN 인증 통과'}`, 'ok');
+            } else {
+              setWebhookStatus(`❌ 연결 오류: ${(json && json.message) || (json && json.error) || '알 수 없는 오류'}`, 'err');
+            }
+          } catch (err) {
+            setWebhookStatus(`❌ 연결 실패: ${classifyFetchError(err)}`, 'err');
+          }
+        });
+      }
+
+      const btnRetrySyncQueue = document.getElementById('btnRetrySyncQueue');
+      if (btnRetrySyncQueue) {
+        btnRetrySyncQueue.addEventListener('click', async () => {
+          const q = loadSyncQueue();
+          if (!q.length) { setWebhookStatus('재전송할 미전송 대기 항목이 없습니다.', 'ok'); return; }
+          const url = getWebhookUrl();
+          const pin = getApiPin();
+          if (!url || !pin) { setWebhookStatus('URL과 보안 암호(PIN)를 저장한 뒤 다시 시도해 주세요.', 'warn'); return; }
+          setWebhookStatus(`미전송 대기열 ${q.length}건 재전송 중...`, 'warn');
+          let doneCount = 0;
+          for (const item of q.slice()) {
+            const dt = item.date;
+            const shift = item.shift;
+            const recs = (state.records || []).filter((r) => r.date === dt && r.shift === shift);
+            const checkedItems = recs.map((r) => ({ id: r.itemId, name: r.itemName }));
+            const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
+            const normal = recs.filter((r) => r.status === '정상').length;
+            const caution = recs.filter((r) => r.status === '주의').length;
+            const issue = recs.filter((r) => r.status === '이상').length;
+            const abnormals = recs.filter((r) => r.status === '주의' || r.status === '이상').map((r) => `[${r.status}] ${r.itemName}${r.note ? ' - ' + r.note : ''}`);
+            const res = await runTwoStepSync(url, pin, {
+              action: 'saveRecord',
+              pin,
+              submittedAt: `${dt} ${nowTimeStr()}`,
+              targetDate: dt,
+              worker: (recs[0] && recs[0].worker) || state.worker || '',
+              shift,
+              progress: recs.length ? 100 : 0,
+              normal, caution, issue,
+              abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
+              memo: '',
+              detailRows
+            }, photos);
+            if (res.recordOk && res.failedPhotos === 0) {
+              removeSyncQueueForDateShift(dt, shift);
+              doneCount++;
+            } else {
+              addSyncQueueItem(Object.assign({}, item, { reason: res.errorMsg || res.lastPhotoError || '재전송 실패' }));
+            }
+          }
+          setWebhookStatus(`재전송 완료: 성공 ${doneCount}건 / 남음 ${loadSyncQueue().length}건`, doneCount > 0 && loadSyncQueue().length === 0 ? 'ok' : 'warn');
+        });
+      }
+
+      const btnClearSyncQueue = document.getElementById('btnClearSyncQueue');
+      if (btnClearSyncQueue) {
+        btnClearSyncQueue.addEventListener('click', () => {
+          saveSyncQueue([]);
+          setWebhookStatus('대기열을 비웠습니다.', 'ok');
+        });
+      }
+
+      const btnCleanupOldPhotos = document.getElementById('btnCleanupOldPhotos');
+      if (btnCleanupOldPhotos) {
+        btnCleanupOldPhotos.addEventListener('click', () => {
+          const cutoff = new Date();
+          cutoff.setDate(cutoff.getDate() - 14);
+          const cutISO = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+          let cleared = 0;
+          Object.keys(state.detailForms || {}).forEach((dt) => {
+            if (dt >= cutISO) return;
+            const forms = state.detailForms[dt] || {};
+            Object.keys(forms).forEach((fid) => {
+              const saved = forms[fid];
+              if (!saved || !Array.isArray(saved.rows)) return;
+              saved.rows.forEach((r) => {
+                if (Array.isArray(r.photos) && r.photos.length > 0) {
+                  cleared += r.photos.length;
+                  r.photos = [];
+                }
+              });
+            });
+          });
+          quotaWarnShown = false;
+          saveState();
+          setWebhookStatus(`14일 이전(${cutISO} 이전) 로컬 사진 캐시 ${cleared}장을 정리했습니다. 기록·서명·Drive 원본 링크는 유지됩니다.`, 'ok');
+        });
+      }
+
+      // ===== Official Period Report & Photo Attachment Sheet =====
+      const reportStartEl = document.getElementById('reportStartDate');
+      const reportEndEl = document.getElementById('reportEndDate');
+      const reportShiftEl = document.getElementById('reportShiftFilter');
+      const reportFormEl = document.getElementById('reportFormFilter');
+      const reportStatusEl = document.getElementById('officialReportStatusText');
+      const reportSourceBadge = document.getElementById('officialReportSourceBadge');
+      const modalOfficialReport = document.getElementById('modalOfficialReport');
+      const officialReportContent = document.getElementById('officialReportContent');
+
+      function initOfficialReportControls() {
+        const dt = state.selectedDate || todayISO();
+        if (reportStartEl && !reportStartEl.value) reportStartEl.value = dt;
+        if (reportEndEl && !reportEndEl.value) reportEndEl.value = dt;
+        if (reportFormEl && reportFormEl.options.length <= 1) {
+          const names = new Set(['일일점검']);
+          Object.keys(DETAIL_FORMS).forEach((k) => names.add(DETAIL_FORMS[k].title));
+          Array.from(names).sort().forEach((n) => {
+            const opt = document.createElement('option');
+            opt.value = n; opt.textContent = n;
+            reportFormEl.appendChild(opt);
+          });
+        }
+      }
+
+      function driveIdFromUrl(url) {
+        const m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+        return m ? m[1] : '';
+      }
+      function driveThumbFromUrl(url) {
+        const id = driveIdFromUrl(url);
+        return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w800` : url;
+      }
+
+      function collectLocalReportData(startDate, endDate, shiftFilter, formFilter) {
+        const summaryRows = [];
+        const detailRows = [];
+        const photoItems = [];
+
+        // Group local records by date|shift
+        const byKey = {};
+        (state.records || []).forEach((r) => {
+          if (startDate && r.date < startDate) return;
+          if (endDate && r.date > endDate) return;
+          if (shiftFilter && shiftFilter !== 'all' && r.shift !== shiftFilter) return;
+          const k = `${r.date}|${r.shift}`;
+          if (!byKey[k]) byKey[k] = [];
+          byKey[k].push(r);
+        });
+        Object.keys(byKey).sort().forEach((k) => {
+          const list = byKey[k];
+          const first = list[0];
+          const normal = list.filter((x) => x.status === '정상').length;
+          const caution = list.filter((x) => x.status === '주의').length;
+          const issue = list.filter((x) => x.status === '이상').length;
+          const abn = list.filter((x) => x.status === '주의' || x.status === '이상').map((x) => `[${x.status}] ${x.itemName}${x.note ? ' - ' + x.note : ''}`);
+          const memoHo = (state.handovers || []).filter((h) => h.date === first.date && h.shift === first.shift).map((h) => h.text).filter(Boolean);
+          summaryRows.push({
+            date: first.date,
+            shift: first.shift,
+            worker: first.worker || state.worker || '',
+            progress: 100,
+            normal, caution, issue,
+            abnormalItems: abn.length ? abn.join('; ') : '특이사항 없음',
+            memo: memoHo.join(' / '),
+            photoLinks: []
+          });
+        });
+
+        // Detail forms + local photos
+        Object.keys(state.detailForms || {}).sort().forEach((dt) => {
+          if (startDate && dt < startDate) return;
+          if (endDate && dt > endDate) return;
+          const dayForms = state.detailForms[dt] || {};
+          Object.keys(dayForms).forEach((fid) => {
+            const def = DETAIL_FORMS[fid];
+            const saved = dayForms[fid];
+            if (!def || !saved) return;
+            const formName = def.hasStairSelector ? `${def.title} (${saved.stair || '1번계단'})` : def.title;
+            if (formFilter && formFilter !== 'all' && formName.indexOf(formFilter) === -1 && def.title !== formFilter) return;
+            const rowMetas = getFormRowMetas(def, saved);
+            saved.rows.forEach((rs, idx) => {
+              const meta = rowMetas[idx] || { name: `항목 ${idx + 1}` };
+              const rowName = def.hasCategoryCol ? `${meta.cat} - ${meta.name}` : meta.name;
+              const resParts = [];
+              let st = '정상';
+              def.cols.forEach((c) => {
+                const v = (rs.values[c.key] || '').trim();
+                if (v) resParts.push(`${c.label}:${v}`);
+                if (c.type === 'status') {
+                  if (v === 'X') st = '이상';
+                  else if (v === '△' && st !== '이상') st = '주의';
+                }
+              });
+              const note = String(rs.note || '').trim();
+              const photos = Array.isArray(rs.photos) ? rs.photos.filter(isValidJpegDataUrl) : [];
+              if (resParts.length > 0 || note || photos.length > 0) {
+                detailRows.push({
+                  date: dt, shift: (byKey[`${dt}|주간`] ? '주간' : (byKey[`${dt}|야간`] ? '야간' : (byKey[`${dt}|당직`] ? '당직' : state.shift || '주간'))),
+                  worker: state.worker || '',
+                  formName, rowName, location: meta.loc || '', status: st,
+                  results: resParts.join(' | '), note, photoLinks: []
+                });
+                photos.forEach((src, pIdx) => {
+                  photoItems.push({ date: dt, shift: state.shift || '주간', formName, rowName, loc: meta.loc || '', note, src, originalUrl: '', caption: `#${pIdx + 1}` });
+                });
+              }
+            });
+          });
+        });
+
+        return { summaryRows, detailRows, photoItems };
+      }
+
+      function getCurrentReportDataset() {
+        const startDate = (reportStartEl && reportStartEl.value) || todayISO();
+        const endDate = (reportEndEl && reportEndEl.value) || startDate;
+        const shiftFilter = (reportShiftEl && reportShiftEl.value) || 'all';
+        const formFilter = (reportFormEl && reportFormEl.value) || 'all';
+
+        if (remoteReportCache && remoteReportCache.startDate === startDate && remoteReportCache.endDate === endDate && remoteReportCache.shift === shiftFilter && remoteReportCache.formName === formFilter) {
+          const photoItems = [];
+          (remoteReportCache.detailRows || []).forEach((dr) => {
+            (dr.photoLinks || []).forEach((u, idx) => {
+              photoItems.push({ date: dr.date, shift: dr.shift, formName: dr.formName, rowName: dr.rowName, loc: dr.location || '', note: dr.note || '', src: driveThumbFromUrl(u), originalUrl: u, caption: `Drive #${idx + 1}` });
+            });
+          });
+          return { summaryRows: remoteReportCache.summaryRows || [], detailRows: remoteReportCache.detailRows || [], photoItems, source: 'Google 시트 조회 데이터' };
+        }
+        const local = collectLocalReportData(startDate, endDate, shiftFilter, formFilter);
+        return Object.assign({}, local, { source: '로컬 기기 저장 데이터' });
+      }
+
+      function buildOfficialReportHtml(startDate, endDate, ds) {
+        const sigs = state.signatures || {};
+        const sigCell = (role) => sigs[role]
+          ? `<img src="${sigs[role]}" alt="${role} 서명" class="h-10 mx-auto object-contain" />`
+          : `<span class="text-slate-300 text-[10px]">(미서명)</span>`;
+
+        const summaryTrs = ds.summaryRows.length
+          ? ds.summaryRows.map((r) => `
+            <tr>
+              <td class="border border-slate-300 px-2 py-1.5 text-center whitespace-nowrap">${esc(r.date)}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center">${esc(r.shift)}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center">${esc(r.worker)}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center">${r.progress}%</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center text-emerald-700 font-bold">${r.normal}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center text-amber-700 font-bold">${r.caution}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-center text-rose-700 font-bold">${r.issue}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-left">${esc(r.abnormalItems || '')}</td>
+              <td class="border border-slate-300 px-2 py-1.5 text-left">${esc(r.memo || '')}</td>
+            </tr>`).join('')
+          : `<tr><td colspan="9" class="border border-slate-300 px-3 py-4 text-center text-slate-400">해당 기간의 요약 기록이 없습니다.</td></tr>`;
+
+        const detailTrs = ds.detailRows.length
+          ? ds.detailRows.map((r) => {
+            const stCls = r.status === '이상' ? 'text-rose-700 font-bold' : r.status === '주의' ? 'text-amber-700 font-bold' : 'text-emerald-700';
+            return `<tr>
+              <td class="border border-slate-300 px-2 py-1 text-center whitespace-nowrap">${esc(r.date)}</td>
+              <td class="border border-slate-300 px-2 py-1 text-center whitespace-nowrap">${esc(r.shift)}</td>
+              <td class="border border-slate-300 px-2 py-1 font-semibold">${esc(r.formName)}</td>
+              <td class="border border-slate-300 px-2 py-1">${esc(r.rowName)}</td>
+              <td class="border border-slate-300 px-2 py-1 text-center">${esc(r.location || '-')}</td>
+              <td class="border border-slate-300 px-2 py-1 text-center ${stCls}">${esc(r.status)}</td>
+              <td class="border border-slate-300 px-2 py-1">${esc(r.results)}</td>
+              <td class="border border-slate-300 px-2 py-1">${esc(r.note || '')}</td>
+            </tr>`;
+          }).join('')
+          : `<tr><td colspan="8" class="border border-slate-300 px-3 py-4 text-center text-slate-400">해당 기간의 세부 점검표 내역이 없습니다.</td></tr>`;
+
+        const photoGrid = ds.photoItems.length
+          ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${ds.photoItems.map((p) => `
+              <div class="official-report-photo-card border border-slate-300 rounded-lg p-2.5 bg-white space-y-1.5">
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span class="font-bold text-slate-800">${esc(p.date)} · ${esc(p.shift)} · ${esc(p.formName)}</span>
+                  <span>${esc(p.caption)}</span>
+                </div>
+                <img src="${esc(p.src)}" alt="${esc(p.rowName)}" class="w-full h-56 object-contain bg-slate-50 rounded border border-slate-200" />
+                <div class="text-[11px] font-semibold text-slate-800">${esc(p.rowName)}${p.loc ? ` (${esc(p.loc)})` : ''}</div>
+                ${p.note ? `<div class="text-[10px] text-slate-600">비고: ${esc(p.note)}</div>` : ''}
+                ${p.originalUrl ? `<a href="${esc(p.originalUrl)}" target="_blank" rel="noopener" class="text-[10px] text-blue-600 underline break-all">${esc(p.originalUrl)}</a>` : ''}
+              </div>`).join('')}</div>`
+          : `<div class="border border-slate-200 rounded-lg p-5 text-center text-slate-400">첨부된 증빙사진이 없습니다.</div>`;
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">시설관리 일일/기간 점검 결과 보고서</h1>
+              <p class="text-xs text-slate-600 mt-1">사업소: 센터포인트강남 · 점검 기간: <strong>${esc(startDate)} ~ ${esc(endDate)}</strong></p>
+              <p class="text-[11px] text-slate-500 mt-0.5">출력일시: ${esc(todayISO())} ${esc(nowTimeStr())} · 데이터 출처: ${esc(ds.source)}</p>
+            </div>
+            <table class="border-collapse text-[11px] shrink-0">
+              <tr>
+                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">담당</th>
+                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">팀장</th>
+                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">소장</th>
+              </tr>
+              <tr>
+                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('담당')}</td>
+                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('팀장')}</td>
+                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('소장')}</td>
+              </tr>
+            </table>
+          </div>
+
+          <section class="official-print-section space-y-2">
+            <h2 class="text-sm font-bold text-slate-900">1. 일자별 점검 요약 (${ds.summaryRows.length}건)</h2>
+            <table class="w-full border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1.5">점검일</th>
+                  <th class="border border-slate-300 px-2 py-1.5">근무조</th>
+                  <th class="border border-slate-300 px-2 py-1.5">근무자</th>
+                  <th class="border border-slate-300 px-2 py-1.5">완료율</th>
+                  <th class="border border-slate-300 px-2 py-1.5">정상</th>
+                  <th class="border border-slate-300 px-2 py-1.5">주의</th>
+                  <th class="border border-slate-300 px-2 py-1.5">이상</th>
+                  <th class="border border-slate-300 px-2 py-1.5">주의·이상 항목</th>
+                  <th class="border border-slate-300 px-2 py-1.5">특이사항 / 인수인계</th>
+                </tr>
+              </thead>
+              <tbody>${summaryTrs}</tbody>
+            </table>
+          </section>
+
+          <section class="space-y-2">
+            <h2 class="text-sm font-bold text-slate-900">2. 세부 점검표 상세 내역 (${ds.detailRows.length}행)</h2>
+            <table class="w-full border-collapse text-[10px]">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-2 py-1">일자</th>
+                  <th class="border border-slate-300 px-2 py-1">근무조</th>
+                  <th class="border border-slate-300 px-2 py-1">점검표명</th>
+                  <th class="border border-slate-300 px-2 py-1">장비 / 항목</th>
+                  <th class="border border-slate-300 px-2 py-1">위치</th>
+                  <th class="border border-slate-300 px-2 py-1">상태</th>
+                  <th class="border border-slate-300 px-2 py-1">측정치 / 세부결과</th>
+                  <th class="border border-slate-300 px-2 py-1">비고</th>
+                </tr>
+              </thead>
+              <tbody>${detailTrs}</tbody>
+            </table>
+          </section>
+
+          <section class="official-print-break space-y-2">
+            <h2 class="text-sm font-bold text-slate-900">3. 증빙사진 첨부 대지 (${ds.photoItems.length}장)</h2>
+            ${photoGrid}
+          </section>
+        `;
+      }
+
+      const btnQuickToday = document.getElementById('btnQuickRangeToday');
+      const btnQuickWeek = document.getElementById('btnQuickRangeWeek');
+      const btnQuickMonth = document.getElementById('btnQuickRangeMonth');
+      if (btnQuickToday) btnQuickToday.addEventListener('click', () => {
+        const d = todayISO();
+        reportStartEl.value = d; reportEndEl.value = d;
+      });
+      if (btnQuickWeek) btnQuickWeek.addEventListener('click', () => {
+        const now = new Date();
+        const day = now.getDay();
+        const mon = new Date(now); mon.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+        const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+        const fmt = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+        reportStartEl.value = fmt(mon); reportEndEl.value = fmt(sun);
+      });
+      if (btnQuickMonth) btnQuickMonth.addEventListener('click', () => {
+        const now = new Date();
+        const first = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+        const lastD = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const last = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(lastD).padStart(2, '0')}`;
+        reportStartEl.value = first; reportEndEl.value = last;
+      });
+
+      const btnFetchSheetRange = document.getElementById('btnFetchSheetRange');
+      if (btnFetchSheetRange) {
+        btnFetchSheetRange.addEventListener('click', async () => {
+          const url = getWebhookUrl();
+          const pin = getApiPin();
+          if (!url || !pin) {
+            showToast('상단 [연동 URL 설정]에서 URL과 보안 암호(PIN)를 먼저 입력해 주세요.', 'warning');
+            return;
+          }
+          const startDate = reportStartEl.value || todayISO();
+          const endDate = reportEndEl.value || startDate;
+          const shift = reportShiftEl.value || 'all';
+          const formName = reportFormEl.value || 'all';
+          if (reportStatusEl) reportStatusEl.textContent = 'Google 시트에서 기간 데이터를 불러오는 중...';
+          try {
+            const sep = url.includes('?') ? '&' : '?';
+            const qs = `action=queryRange&pin=${encodeURIComponent(pin)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&shift=${encodeURIComponent(shift)}&formName=${encodeURIComponent(formName)}`;
+            const resp = await fetchWithTimeout(`${url}${sep}${qs}`, { method: 'GET' }, 30000);
+            const json = await parseAppsScriptJson(resp);
+            if (!json || json.ok === false) {
+              if (reportStatusEl) reportStatusEl.textContent = `시트 조회 실패: ${(json && json.message) || '오류'}`;
+              showToast((json && json.message) || '시트 조회 실패', 'error');
+              return;
+            }
+            remoteReportCache = {
+              startDate, endDate, shift, formName,
+              summaryRows: json.summaryRows || [],
+              detailRows: json.detailRows || []
+            };
+            if (reportSourceBadge) {
+              reportSourceBadge.textContent = 'Google 시트 연동 데이터';
+              reportSourceBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700';
+            }
+            if (reportStatusEl) reportStatusEl.textContent = `시트 조회 완료: 요약 ${remoteReportCache.summaryRows.length}건 · 세부 ${remoteReportCache.detailRows.length}행`;
+            showToast(`시트 데이터 조회 완료 (요약 ${remoteReportCache.summaryRows.length}건 / 세부 ${remoteReportCache.detailRows.length}행)`, 'success');
+          } catch (err) {
+            const reason = classifyFetchError(err);
+            if (reportStatusEl) reportStatusEl.textContent = `시트 조회 오류: ${reason}`;
+            showToast(`시트 조회 실패: ${reason}`, 'error');
+          }
+        });
+      }
+
+      const btnOpenOfficialReport = document.getElementById('btnOpenOfficialReport');
+      if (btnOpenOfficialReport) {
+        btnOpenOfficialReport.addEventListener('click', () => {
+          initOfficialReportControls();
+          const startDate = reportStartEl.value || todayISO();
+          const endDate = reportEndEl.value || startDate;
+          const ds = getCurrentReportDataset();
+          officialReportContent.innerHTML = buildOfficialReportHtml(startDate, endDate, ds);
+          modalOfficialReport.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons({ nodes: [modalOfficialReport] });
+        });
+      }
+      const btnCloseOfficialReport = document.getElementById('btnCloseOfficialReport');
+      if (btnCloseOfficialReport) {
+        btnCloseOfficialReport.addEventListener('click', () => {
+          modalOfficialReport.classList.add('hidden');
+          document.body.classList.remove('printing-official-report');
+        });
+      }
+      const btnPrintOfficialReportNow = document.getElementById('btnPrintOfficialReportNow');
+      if (btnPrintOfficialReportNow) {
+        btnPrintOfficialReportNow.addEventListener('click', () => {
+          document.body.classList.add('printing-official-report');
+          setTimeout(() => {
+            window.print();
+            setTimeout(() => document.body.classList.remove('printing-official-report'), 600);
+          }, 120);
+        });
+      }
+
+      const btnExportOfficialExcel = document.getElementById('btnExportOfficialExcel');
+      if (btnExportOfficialExcel) {
+        btnExportOfficialExcel.addEventListener('click', () => {
+          if (typeof XLSX === 'undefined') {
+            showToast('엑셀 라이브러리(SheetJS)가 로드되지 않았습니다.', 'error');
+            return;
+          }
+          initOfficialReportControls();
+          const startDate = reportStartEl.value || todayISO();
+          const endDate = reportEndEl.value || startDate;
+          const ds = getCurrentReportDataset();
+          const wb = XLSX.utils.book_new();
+          const ws1 = XLSX.utils.json_to_sheet(ds.summaryRows.map((r) => ({
+            '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '완료율(%)': r.progress,
+            '정상': r.normal, '주의': r.caution, '이상': r.issue, '주의·이상 항목': r.abnormalItems, '특이사항/인수인계': r.memo
+          })));
+          const ws2 = XLSX.utils.json_to_sheet(ds.detailRows.map((r) => ({
+            '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '점검표명': r.formName,
+            '장비/항목': r.rowName, '위치': r.location, '상태': r.status, '세부결과': r.results, '비고': r.note,
+            '사진링크': (r.photoLinks || []).join('\n')
+          })));
+          const ws3 = XLSX.utils.json_to_sheet(ds.photoItems.map((p, i) => ({
+            '순번': i + 1, '점검일': p.date, '근무조': p.shift, '점검표명': p.formName,
+            '항목': p.rowName, '위치': p.loc, '비고': p.note, '구분': p.caption, 'Drive원본링크': p.originalUrl || '(로컬 첨부)'
+          })));
+          XLSX.utils.book_append_sheet(wb, ws1, '요약');
+          XLSX.utils.book_append_sheet(wb, ws2, '세부점검내역');
+          XLSX.utils.book_append_sheet(wb, ws3, '증빙사진목록');
+          XLSX.writeFile(wb, `시설관리_공식점검보고서_${startDate}_${endDate}.xlsx`);
+          showToast('기간 보고서 엑셀(.xlsx) 파일을 내려받았습니다.', 'success');
+        });
+      }
+
+      initOfficialReportControls();
+      renderSyncQueueUI();
+})();
+
   </script>
+
+  <!-- Official Period Report Print Modal -->
+  <div id="modalOfficialReport" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-start justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="official-modal-shell bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="no-print px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">공식 점검표 & 증빙사진 보고서 미리보기</h3>
+          <p id="officialModalSub" class="text-[11px] text-slate-300">인쇄 대화상자에서 [PDF로 저장]을 선택하면 사진 포함 공식 보고서 PDF가 생성됩니다.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnPrintOfficialReportNow" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>인쇄 / PDF 저장</span>
+          </button>
+          <button id="btnCloseOfficialReport" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">닫기</button>
+        </div>
+      </div>
+      <div id="officialReportContent" class="p-5 sm:p-7 space-y-6 bg-white text-slate-900 text-xs"></div>
+    </div>
+  </div>
 </body>
 </html>
