@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v12)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v13)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -530,6 +530,7 @@
 
       <!-- Scrollable Form Table Body -->
       <div class="flex-1 min-w-0 overflow-y-auto px-2 py-2.5 sm:p-4 space-y-3">
+        <div id="detailFloorSummaryBar" class="hidden no-print rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3 space-y-2"></div>
         <p class="no-print text-[11px] text-slate-500 px-0.5">표기: <strong class="text-emerald-700">○</strong>(양호) · <strong class="text-amber-700">△</strong>(점검요) · <strong class="text-rose-700">X</strong>(불량) · <strong class="text-slate-600">-</strong>(해당없음)</p>
         <div id="detailFormTableWrap" class="w-full min-w-0 overflow-x-auto" style="-webkit-overflow-scrolling: touch;"></div>
         <div id="detailPrintPhotosWrap" class="hidden pt-2 border-t border-slate-200">
@@ -735,8 +736,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v12_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v13_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const API_PIN_KEY = 'facility_api_pin';
       const WEBHOOK_KEY = 'facility_sheet_webhook_url_v1';
 
@@ -1085,6 +1086,296 @@
             { name: '주 정압기 (Main)' },
             { name: '보조/예비 정압기' }
           ]
+        },
+        drain: {
+          id: 'drain',
+          title: '배수로/배수구 점검표',
+          shortLabel: '배수로/배수구',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          hasCategoryCol: true,
+          cols: [
+            { key: 'result', label: '점검결과', type: 'status' }
+          ],
+          rows: [
+            { cat: '옥상', name: '드레인·배수구 이물질/낙엽 막힘 여부' },
+            { cat: '옥상', name: '배수 흐름 및 물고임(역류) 여부' },
+            { cat: '옥상', name: '그레이팅·덮개 파손 및 고정 상태' },
+            { cat: '옥상', name: '방수턱·주변 크랙 및 누수 흔적' },
+            { cat: '옥상', name: '동절기 결빙·고드름 및 배관 보온 상태' },
+            { cat: '외곽', name: '드레인·배수구 이물질/낙엽 막힘 여부' },
+            { cat: '외곽', name: '배수 흐름 및 물고임(역류) 여부' },
+            { cat: '외곽', name: '그레이팅·덮개 파손 및 고정 상태' },
+            { cat: '외곽', name: '방수턱·주변 크랙 및 누수 흔적' },
+            { cat: '외곽', name: '동절기 결빙·고드름 및 배관 보온 상태' }
+          ]
+        },
+        eps: {
+          id: 'eps',
+          title: '각층 EPS실 점검표',
+          shortLabel: '각층 EPS실',
+          isDefaultTemplate: true,
+          hasFloorSummary: true,
+          linkedItems: [13],
+          primaryColLabel: '층 (순찰순)',
+          cols: [
+            { key: 'heat', label: '발열/탄내/소음', type: 'status' },
+            { key: 'breaker', label: '차단기/피복/접지', type: 'status' },
+            { key: 'leak', label: '누수/습기/결로', type: 'status' },
+            { key: 'clean', label: '적치금지/청결', type: 'status' },
+            { key: 'door', label: '방화문/시건/조명', type: 'status' }
+          ],
+          rows: ['14F','13F','12F','11F','10F','9F','8F','7F','6F','5F','4F','3F','2F','1F','B1','B2','B3','B4','B5'].map((f) => ({ name: f }))
+        },
+        panel_leak: {
+          id: 'panel_leak',
+          title: '각층 분전반 누설전류 점검표',
+          shortLabel: '분전반 누설전류',
+          isDefaultTemplate: true,
+          hasFloorSummary: true,
+          linkedItems: [13],
+          primaryColLabel: '층 (순찰순)',
+          cols: [
+            { key: 'leakMa', label: '누설전류(mA)', type: 'text', placeholder: '예: 2.1', compareType: 'leakMa' },
+            { key: 'state', label: '판정', type: 'status' },
+            { key: 'breaker', label: '차단기/외관', type: 'status' }
+          ],
+          rows: ['14F','13F','12F','11F','10F','9F','8F','7F','6F','5F','4F','3F','2F','1F','B1','B2','B3','B4','B5'].map((f) => ({ name: f }))
+        },
+        substation: {
+          id: 'substation',
+          title: '수변전설비 점검표',
+          shortLabel: '수변전설비',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '변압기 온도·이상소음 및 외관 상태' },
+            { name: '고압/저압 차단기·보호계전기 상태' },
+            { name: '전압·전류 지침 정상 범위 확인' },
+            { name: '수변전실 환기·습도 및 누수 흔적' },
+            { name: '출입문 시건·안전표지 및 청결 상태' }
+          ]
+        },
+        generator: {
+          id: 'generator',
+          title: '비상발전기 무부하운전 점검표',
+          shortLabel: '비상발전기',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '시동·무부하 운전 및 출력 전압/주파수' },
+            { name: '냉각수·엔진오일 레벨 및 누유 여부' },
+            { name: '축전지(배터리) 전압 및 충전 상태' },
+            { name: '운전 중 이상진동·배기연기·소음 확인' },
+            { name: 'ATS 절환 스위치(자동) 정상 복귀 확인' }
+          ]
+        },
+        boiler: {
+          id: 'boiler',
+          title: '난방설비(보일러) 점검표',
+          shortLabel: '난방(보일러)',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '운전 압력 및 공급/환수 온도 확인' },
+            { name: '가스 배관·밸브 누출 및 냄새 여부' },
+            { name: '순환펌프 가동·소음 및 진동 상태' },
+            { name: '배관·헤더·밸브 누수 및 보온 상태' },
+            { name: '안전밸브·저수위 등 안전장치 작동' }
+          ]
+        },
+        prefilter_replace: {
+          id: 'prefilter_replace',
+          title: '공조기 프리필터 교체 점검표',
+          shortLabel: '프리필터 교체',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '기존 프리필터 오염·파손 상태 확인' },
+            { name: '규격 신품 필터 교체 및 밀착 고정' },
+            { name: '교체 전·후 차압계 정상 범위 확인' },
+            { name: '드레인판 오염·배수구 막힘 확인' },
+            { name: '송풍기 벨트·모터 이상소음 및 진동' }
+          ]
+        },
+        prefilter_clean: {
+          id: 'prefilter_clean',
+          title: '공조기 프리필터 세척 점검표',
+          shortLabel: '프리필터 세척',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '프리필터 오염도·파손 여부 확인' },
+            { name: '세척·건조 완료 및 재장착 상태' },
+            { name: '세척 후 차압계 정상 범위 확인' },
+            { name: '드레인판 청소 및 배수 흐름 확인' },
+            { name: '송풍기 벨트·모터 이상소음 및 진동' }
+          ]
+        },
+        pump_cycle: {
+          id: 'pump_cycle',
+          title: '펌프교번 점검표',
+          shortLabel: '펌프교번',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '부스터/급수펌프 교번 운전 전환 확인' },
+            { name: '배수·순환펌프 교번 운전 전환 확인' },
+            { name: '가동 중 이상소음·진동·발열 여부' },
+            { name: '압력계 지침 정상 및 메카니컬 씰 누수' }
+          ]
+        },
+        energy: {
+          id: 'energy',
+          title: '에너지검침 점검표',
+          shortLabel: '에너지검침',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '검침 항목',
+          cols: [
+            { key: 'reading', label: '검침값', type: 'text', placeholder: '수치 입력' },
+            { key: 'result', label: '상태', type: 'status' }
+          ],
+          rows: [
+            { name: '전기 계량기(유효/무효) 지침' },
+            { name: '상수도 계량기 지침 및 누수 징후' },
+            { name: '도시가스 계량기 지침' },
+            { name: '전일/전월 대비 이상 사용량 여부' }
+          ]
+        },
+        system_door: {
+          id: 'system_door',
+          title: '시스템도어 점검표',
+          shortLabel: '시스템도어',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '자동개폐/센서 작동 정상 여부' },
+            { name: '도어 레일·클로저·힌지 이음/유격' },
+            { name: '시건장치·비상열림 버튼 정상' },
+            { name: '외관 파손·유리/가스켓 밀폐 상태' }
+          ]
+        },
+        control_room_clean: {
+          id: 'control_room_clean',
+          title: '방재실 청소 점검표',
+          shortLabel: '방재실 청소',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '수신기·모니터·제어반 먼지 제거' },
+            { name: '바닥 청소 및 불용물·쓰레기 정리' },
+            { name: '공구·예비자재·도면 정돈 상태' },
+            { name: '콘솔 주변 가연물·음식물 제거' }
+          ]
+        },
+        mech_pest: {
+          id: 'mech_pest',
+          title: '기계실 방제 작업 점검표',
+          shortLabel: '기계실 방제',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '배수로·트렌치·구석 방역/방제 실시' },
+            { name: '외부 유입 틈새·방충망 손상 여부' },
+            { name: '고인물·오물 제거 및 환기 상태' },
+            { name: '방제 약품 안전 보관 확인' }
+          ]
+        },
+        mech_floor_clean: {
+          id: 'mech_floor_clean',
+          title: '기계실 바닥 청소(방제) 점검표',
+          shortLabel: '기계실 바닥청소',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '기계실 바닥 기름·먼지·물기 제거' },
+            { name: '배수로·트렌치 내부 이물질 제거' },
+            { name: '방제 작업 실시 및 해충 흔적 확인' },
+            { name: '통로 확보 및 위험물·자재 정리' }
+          ]
+        },
+        mech_equip_clean: {
+          id: 'mech_equip_clean',
+          title: '기계실 장비 청소(방제) 점검표',
+          shortLabel: '기계실 장비청소',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '펌프·배관·밸브류 표면 분진 제거' },
+            { name: '제어반 외함 청소 및 통풍구 확인' },
+            { name: '누유·누수 흔적 동시 점검' },
+            { name: '방제 작업 및 해충 유입 여부 확인' }
+          ]
+        },
+        snow_gear: {
+          id: 'snow_gear',
+          title: '제설장비 및 제설제 점검표',
+          shortLabel: '제설장비/제설제',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '염화칼슘/제설제 재고량 및 습기 보관' },
+            { name: '눈삽·밀대·살포기 수량 및 파손 여부' },
+            { name: '경사로·출입구 미끄럼방지 매트 상태' },
+            { name: '비상 연락망 및 제설 동선 확인' }
+          ]
+        },
+        holiday_check: {
+          id: 'holiday_check',
+          title: '성탄절 연휴대비 시설물점검표',
+          shortLabel: '연휴대비 점검',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '동파취약지역·배관 열선 및 보온 확인' },
+            { name: '기계·전기·소방 설비 이상유무 최종 확인' },
+            { name: '불필요 전원·가스 차단 및 조명 타이머' },
+            { name: '외곽·출입문 시건 및 당직 연락체계' }
+          ]
+        },
+        yearend_check: {
+          id: 'yearend_check',
+          title: '연말연시 대비 시설물 특별점검표',
+          shortLabel: '연말연시 특별점검',
+          isDefaultTemplate: true,
+          linkedItems: [13],
+          primaryColLabel: '점검 항목',
+          cols: [{ key: 'result', label: '점검결과', type: 'status' }],
+          rows: [
+            { name: '수변전·비상발전기·소방 수신기 정상' },
+            { name: '동파취약지역·저수조·배관 보온 상태' },
+            { name: '옥상·외곽 배수로 및 제설장비 대비' },
+            { name: '기계·공조실 이상소음·누수 여부' },
+            { name: '비상연락망·당직 인수인계 및 시건' }
+          ]
         }
       };
 
@@ -1355,6 +1646,7 @@
         detailStairSelectorWrap: document.getElementById('detailStairSelectorWrap'),
         detailStairSelect: document.getElementById('detailStairSelect'),
         detailFormTableWrap: document.getElementById('detailFormTableWrap'),
+        detailFloorSummaryBar: document.getElementById('detailFloorSummaryBar'),
         detailFormSummaryPreview: document.getElementById('detailFormSummaryPreview'),
         printFormTitle: document.getElementById('printFormTitle'),
         printFormDate: document.getElementById('printFormDate'),
@@ -1496,6 +1788,10 @@
         if (compareType === 'insul' && curNum !== null && curNum < 100) {
           return { warn: true, msg: '100MΩ 미만 주의' };
         }
+        if (compareType === 'leakMa' && curNum !== null) {
+          if (curNum >= 30) return { warn: true, msg: '위험 (30mA 이상)' };
+          if (curNum >= 10) return { warn: true, msg: '주의 (10mA 이상)' };
+        }
         if (compareType === 'pressure' && curNum !== null && prevNum !== null && prevNum !== 0) {
           const diff = Math.abs(curNum - prevNum);
           const pct = diff / Math.abs(prevNum);
@@ -1587,6 +1883,101 @@
         }
       }
 
+      let filterAbnormalFloorsOnly = false;
+
+      function getDedicatedFormIdForTask(taskName) {
+        const t = String(taskName || '').trim();
+        if (!t) return null;
+        if (/배수로|배수구/.test(t)) return 'drain';
+        if (/EPS/i.test(t)) return 'eps';
+        if (/분전반\s*누설/.test(t)) return 'panel_leak';
+        if (/배수펌프/.test(t)) return 'pump';
+        if (/수변전/.test(t)) return 'substation';
+        if (/비상발전기/.test(t)) return 'generator';
+        if (/보일러|난방설비/.test(t)) return 'boiler';
+        if (/프리필터\s*교체/.test(t)) return 'prefilter_replace';
+        if (/프리필터\s*세척/.test(t)) return 'prefilter_clean';
+        if (/펌프교번/.test(t)) return 'pump_cycle';
+        if (/에너지검침/.test(t)) return 'energy';
+        if (/시스템\s*도어/.test(t)) return 'system_door';
+        if (/방재실\s*청소/.test(t)) return 'control_room_clean';
+        if (/기계실\s*바닥\s*청소/.test(t)) return 'mech_floor_clean';
+        if (/기계실\s*장비\s*청소/.test(t)) return 'mech_equip_clean';
+        if (/기계실\s*방제/.test(t)) return 'mech_pest';
+        if (/제설/.test(t)) return 'snow_gear';
+        if (/성탄절|연휴대비/.test(t)) return 'holiday_check';
+        if (/연말연시/.test(t)) return 'yearend_check';
+        return 'etc';
+      }
+
+      function getDaySubForms(day) {
+        const extra = getDayUnmatchedTasks(day);
+        const list = [];
+        const seen = new Set();
+        extra.forEach((task) => {
+          const fid = getDedicatedFormIdForTask(task);
+          if (!fid || !DETAIL_FORMS[fid]) return;
+          if (/공휴일|성탄절\s*\(공휴일\)|휴무/.test(task) && fid === 'etc') return;
+          if (seen.has(fid)) return;
+          seen.add(fid);
+          list.push({ taskName: task, formId: fid, formDef: DETAIL_FORMS[fid] });
+        });
+        return list;
+      }
+
+      function getRowStatus(def, rowState) {
+        if (!rowState) return '';
+        let hasX = false, hasTri = false, filled = 0;
+        def.cols.forEach((c) => {
+          const v = (rowState.values[c.key] || '').trim();
+          if (v) filled++;
+          if (c.type === 'status') {
+            if (v === 'X') hasX = true;
+            else if (v === '△') hasTri = true;
+          } else if (c.compareType === 'leakMa') {
+            const num = parseNum(v);
+            if (num !== null) {
+              if (num >= 30) hasX = true;
+              else if (num >= 10) hasTri = true;
+            }
+          }
+        });
+        if (hasX) return '이상';
+        if (hasTri) return '주의';
+        return filled > 0 ? '정상' : '';
+      }
+
+      function syncItem13FromSubForms(dateKey) {
+        const dayParts = String(dateKey || todayISO()).split('-');
+        const dayNum = dayParts.length === 3 ? parseInt(dayParts[2], 10) : getSelectedDayNum();
+        const subForms = getDaySubForms(dayNum);
+        const daySaved = (state.detailForms && state.detailForms[dateKey]) || {};
+        const checkIds = new Set(subForms.map((s) => s.formId));
+        if (daySaved.etc) checkIds.add('etc');
+
+        let worst = '';
+        const notes = [];
+        const rank = { '': 0, '정상': 1, '주의': 2, '이상': 3 };
+
+        checkIds.forEach((fid) => {
+          const saved = daySaved[fid];
+          if (!saved || !DETAIL_FORMS[fid]) return;
+          const def = DETAIL_FORMS[fid];
+          const info = analyzeDetailForm(fid, saved);
+          if (rank[info.status] > rank[worst]) worst = info.status;
+          if (info.summaryText) {
+            notes.push(`[${def.shortLabel}] ${info.summaryText}`);
+          }
+        });
+
+        if (worst) {
+          state.draft[13] = {
+            ...(state.draft[13] || {}),
+            status: worst,
+            note: notes.join(' / ')
+          };
+        }
+      }
       function getSavedDetailForm(dateKey, formId) {
         return (state.detailForms && state.detailForms[dateKey] && state.detailForms[dateKey][formId]) || null;
       }
@@ -1606,11 +1997,15 @@
             if (col.type === 'status') {
               if (val === 'X') { hasX = true; rowIssues.push(`${col.label}:X`); }
               else if (val === '△') { hasTri = true; rowIssues.push(`${col.label}:△`); }
+            } else if (col.compareType === 'leakMa') {
+              const nm = parseNum(val);
+              if (nm !== null && nm >= 30) { hasX = true; rowIssues.push(`누설:${val}mA(위험)`); }
+              else if (nm !== null && nm >= 10) { hasTri = true; rowIssues.push(`누설:${val}mA(주의)`); }
             }
           });
           const note = (rowState.note || '').trim();
           if (rowIssues.length > 0 || note) {
-            const label = def.hasCategoryCol ? `${meta.cat.split('.')[0]}번` : meta.name;
+            const label = def.hasCategoryCol ? `${meta.cat}-${meta.name}` : meta.name;
             const part = [rowIssues.join(','), note].filter(Boolean).join(' ');
             summaries.push(`${label}(${part})`);
           }
@@ -1783,9 +2178,23 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2 flex-wrap min-w-0">
                   <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${it.id}</span>
-                  <p class="text-sm font-bold text-slate-900">${esc(it.name)}</p>
-                  ${linkedFormId ? `
+                  <p class="text-sm font-bold text-slate-900">${
+                    (it.id === 13 && getDayUnmatchedTasks(day).length > 0)
+                      ? `${esc(it.name)} <span class="text-blue-700">· ${esc(getDayUnmatchedTasks(day).join(', '))}</span>`
+                      : esc(it.name)
+                  }</p>
+                  ${(it.id !== 13 && linkedFormId) ? `
                     <button type="button" data-open-form="${linkedFormId}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      savedDetail
+                        ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-500'
+                        : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                    }">
+                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                      <span>${savedDetail ? '세부 점검표 (작성됨)' : '세부 점검표'}</span>
+                    </button>
+                  ` : ''}
+                  ${(it.id === 13 && getDaySubForms(day).length === 0) ? `
+                    <button type="button" data-open-form="etc" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
                       savedDetail
                         ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-500'
                         : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
@@ -1808,17 +2217,35 @@
                 </div>
               </div>
               ${(it.id === 13 && getDayUnmatchedTasks(day).length > 0) ? `
-                <div class="mt-2 px-2.5 py-2 rounded-lg bg-blue-50/70 border border-blue-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-bold text-blue-800">${isHolidayOnlyTasks(getDayUnmatchedTasks(day)) ? '휴일 안내:' : '당일 세부 업무:'}</span>
-                    ${getDayUnmatchedTasks(day).map((t) => `<span class="px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-900 font-medium">${esc(t)}</span>`).join('')}
+                <div class="mt-2.5 p-2.5 rounded-xl bg-blue-50/60 border border-blue-200/80 space-y-2 text-xs">
+                  <div class="flex items-center justify-between flex-wrap gap-1.5">
+                    <span class="font-bold text-blue-900">${isHolidayOnlyTasks(getDayUnmatchedTasks(day)) ? '휴일 안내 (필요 시 수시 점검):' : '당일 전용 점검표 열기:'}</span>
+                    <span class="text-[11px] text-blue-700">각 점검표를 저장하면 상태·특이사항이 자동 반영됩니다</span>
                   </div>
-                  ${getDayUnmatchedTasks(day).some((t) => /배수펌프/.test(t)) ? `
-                    <button type="button" data-open-form="pump" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] transition shrink-0">
-                      <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
-                      <span>배수펌프 점검표 열기</span>
-                    </button>
-                  ` : ''}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${getDaySubForms(day).map((sf) => {
+                      const sData = getSavedDetailForm(dt, sf.formId);
+                      const sInfo = sData ? analyzeDetailForm(sf.formId, sData) : null;
+                      const stBadge = !sInfo
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">미점검</span>'
+                        : sInfo.status === '이상'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">이상</span>'
+                        : sInfo.status === '주의'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">주의</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">정상</span>';
+                      return `
+                        <button type="button" data-open-form="${sf.formId}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left transition ${
+                          sData ? 'bg-white border-blue-400 shadow-xs hover:bg-blue-50' : 'bg-white border-blue-200 hover:bg-blue-50'
+                        }">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="clipboard-check" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                            <span class="font-bold text-slate-900 truncate">${esc(sf.formDef.title)}</span>
+                          </div>
+                          ${stBadge}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               ` : ''}
               <div class="mt-2 flex items-center gap-2">
@@ -1852,6 +2279,7 @@
         const def = DETAIL_FORMS[formId];
         if (!def) return;
         activeDetailFormId = formId;
+        filterAbnormalFloorsOnly = false;
         const dt = state.selectedDate || todayISO();
         const saved = getSavedDetailForm(dt, formId);
         activeDetailDraft = saved ? cloneObj(saved) : initBlankFormDraft(formId);
@@ -1919,18 +2347,78 @@
         thead += '</tr>';
 
         let tbody = '';
+        // 19개 층 관리자 요약 바 (EPS실 / 분전반 누설전류 등)
+        if (def.hasFloorSummary && els.detailFloorSummaryBar) {
+          let fOk = 0, fWarn = 0, fIssue = 0;
+          const warnFloors = [], issueFloors = [];
+          rowMetas.forEach((m, idx) => {
+            const st = getRowStatus(def, activeDetailDraft.rows[idx]);
+            if (st === '이상') { fIssue++; issueFloors.push(m.name); }
+            else if (st === '주의') { fWarn++; warnFloors.push(m.name); }
+            else if (st === '정상') fOk++;
+          });
+          els.detailFloorSummaryBar.classList.remove('hidden');
+          els.detailFloorSummaryBar.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-slate-800">전체 ${rowMetas.length}개 층 요약:</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">정상 ${fOk}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">주의 ${fWarn}</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">이상 ${fIssue}</span>
+              </div>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-semibold text-slate-700">
+                <input id="chkAbnormalFloorsOnly" type="checkbox" ${filterAbnormalFloorsOnly ? 'checked' : ''} class="accent-rose-600 rounded" />
+                <span>이상·주의 층만 보기</span>
+              </label>
+            </div>
+            ${(issueFloors.length || warnFloors.length) ? `
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                ${issueFloors.map((fl) => `<span class="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">${esc(fl)} 이상</span>`).join('')}
+                ${warnFloors.map((fl) => `<span class="px-2 py-0.5 rounded bg-amber-500 text-white font-bold">${esc(fl)} 주의</span>`).join('')}
+              </div>
+            ` : '<p class="text-[11px] text-emerald-700 font-medium">이상·주의 발생 층이 없습니다.</p>'}
+          `;
+          const chkAbn = document.getElementById('chkAbnormalFloorsOnly');
+          if (chkAbn) {
+            chkAbn.addEventListener('change', (ev) => {
+              filterAbnormalFloorsOnly = ev.target.checked;
+              renderDetailFormTable();
+            });
+          }
+        } else if (els.detailFloorSummaryBar) {
+          els.detailFloorSummaryBar.classList.add('hidden');
+          els.detailFloorSummaryBar.innerHTML = '';
+        }
+
         const photoPrintItems = [];
+        let lastCat = null;
         rowMetas.forEach((meta, rIdx) => {
           const rowState = activeDetailDraft.rows[rIdx];
           if (!rowState) return;
+          const rowSt = getRowStatus(def, rowState);
+          if (def.hasFloorSummary && filterAbnormalFloorsOnly && rowSt !== '이상' && rowSt !== '주의') return;
+
+          // 그룹 헤더 색상 구분 (옥상 vs 외곽 등)
+          if (def.hasCategoryCol && meta.cat && meta.cat !== lastCat && (def.id === 'drain')) {
+            lastCat = meta.cat;
+            const grpCls = meta.cat === '옥상' ? 'bg-indigo-100 text-indigo-900 border-indigo-200' : 'bg-teal-100 text-teal-900 border-teal-200';
+            tbody += `<tr class="no-print"><td colspan="${def.cols.length + 3}" class="px-3 py-1.5 border ${grpCls} text-xs font-bold">${esc(meta.cat)} 구역 (핵심 5개 항목)</td></tr>`;
+          }
+
           const prevRow = (prevSnap && prevSnap.data && prevSnap.data.rows && prevSnap.data.rows[rIdx]) || null;
-          const hasRowWarn = def.cols.some((c) => c.type === 'status' && (rowState.values[c.key] === 'X' || rowState.values[c.key] === '△'));
-          tbody += `<tr class="${rIdx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'}">`;
+          const hasRowWarn = rowSt === '이상' || rowSt === '주의';
+          const rowBg = def.hasFloorSummary
+            ? (rowSt === '이상' ? 'bg-rose-50/70' : rowSt === '주의' ? 'bg-amber-50/70' : rowSt === '정상' ? 'bg-emerald-50/25' : 'bg-white')
+            : (rIdx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white');
+          tbody += `<tr class="${rowBg}">`;
           if (def.hasCategoryCol) {
-            tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap">${esc(meta.cat)}</td>`;
+            const catCls = meta.cat === '옥상' ? 'bg-indigo-50 text-indigo-800' : meta.cat === '외곽' ? 'bg-teal-50 text-teal-800' : 'text-slate-700';
+            tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-semibold whitespace-nowrap ${catCls}">${esc(meta.cat)}</td>`;
           }
           if (def.allowAddRow) {
             tbody += `<td class="p-1 border border-slate-200"><input type="text" data-df-rowname="${rIdx}" value="${esc(meta.name)}" class="print-input w-32 px-1.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" /></td>`;
+          } else if (def.hasFloorSummary) {
+            tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-900 whitespace-nowrap"><div class="flex items-center justify-between gap-1.5"><span>${esc(meta.name)}</span><button type="button" data-df-row-ok="${rIdx}" class="no-print px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200">○</button></div></td>`;
           } else {
             tbody += `<td class="px-2.5 py-1.5 border border-slate-200 text-xs font-semibold text-slate-900 text-left leading-snug ${def.hasCategoryCol ? 'min-w-[200px] sm:min-w-[260px]' : 'min-w-[125px] max-w-[180px] sm:max-w-none whitespace-normal break-words'}">${esc(meta.name)}</td>`;
           }
@@ -2200,11 +2688,13 @@
         const displayed = getDisplayedItems();
         let normal = 0, caution = 0, issue = 0;
         const abnormals = [];
+        const repDayExtras = getDayUnmatchedTasks(getSelectedDayNum());
         displayed.forEach((it) => {
           const e = state.draft[it.id] || {};
+          const repName = (it.id === 13 && repDayExtras.length > 0) ? `${it.name} (${repDayExtras.join(', ')})` : it.name;
           if (e.status === '정상') normal++;
-          else if (e.status === '주의') { caution++; abnormals.push(`[주의] ${it.id}. ${it.name}${e.note ? ' → ' + e.note : ''}`); }
-          else if (e.status === '이상') { issue++; abnormals.push(`[이상] ${it.id}. ${it.name}${e.note ? ' → ' + e.note : ''}`); }
+          else if (e.status === '주의') { caution++; abnormals.push(`[주의] ${it.id}. ${repName}${e.note ? ' → ' + e.note : ''}`); }
+          else if (e.status === '이상') { issue++; abnormals.push(`[이상] ${it.id}. ${repName}${e.note ? ' → ' + e.note : ''}`); }
         });
         const total = displayed.length;
         const done = normal + caution + issue;
@@ -2329,6 +2819,18 @@
       });
 
       els.detailFormTableWrap.addEventListener('click', (e) => {
+        const rowOkBtn = e.target.closest('[data-df-row-ok]');
+        if (rowOkBtn && activeDetailDraft && activeDetailFormId) {
+          const rIdx = parseInt(rowOkBtn.getAttribute('data-df-row-ok'), 10);
+          const def = DETAIL_FORMS[activeDetailFormId];
+          def.cols.forEach((c) => {
+            if (c.type === 'status' && activeDetailDraft.rows[rIdx].values[c.key] !== '-') {
+              activeDetailDraft.rows[rIdx].values[c.key] = '○';
+            }
+          });
+          renderDetailFormTable();
+          return;
+        }
         const btn = e.target.closest('[data-df-cycle]');
         if (!btn || !activeDetailDraft) return;
         const [rIdxStr, colKey] = btn.getAttribute('data-df-cycle').split(':');
@@ -2337,9 +2839,13 @@
         const cycle = { '': '○', '○': '△', '△': 'X', 'X': '-', '-': '○' };
         const next = cycle[cur] !== undefined ? cycle[cur] : '○';
         activeDetailDraft.rows[rIdx].values[colKey] = next;
-        btn.textContent = next;
-        btn.className = `status-cell-btn w-9 h-8 rounded-lg border text-sm font-bold transition active:scale-95 ${statusBadgeStyle(next)}`;
-        updateDetailSummaryPreview();
+        if (activeDetailFormId && DETAIL_FORMS[activeDetailFormId].hasFloorSummary) {
+          renderDetailFormTable();
+        } else {
+          btn.textContent = next;
+          btn.className = `status-cell-btn w-9 h-8 rounded-lg border text-sm font-bold transition active:scale-95 ${statusBadgeStyle(next)}`;
+          updateDetailSummaryPreview();
+        }
       });
 
       els.detailFormTableWrap.addEventListener('input', (e) => {
@@ -2657,10 +3163,14 @@
         const info = analyzeDetailForm(activeDetailFormId, activeDetailDraft);
         if (def.linkedItems.length > 0 && info.status) {
           def.linkedItems.forEach((itemId) => {
-            state.draft[itemId] = {
-              status: info.status,
-              note: info.summaryText // blank if all ○ and no comments
-            };
+            if (itemId === 13) {
+              syncItem13FromSubForms(dt);
+            } else {
+              state.draft[itemId] = {
+                status: info.status,
+                note: info.summaryText
+              };
+            }
           });
         }
         saveState();
@@ -2751,10 +3261,12 @@
           else if (entry.status === '이상') issue++;
 
           const hoStatus = (entry.status === '주의' || entry.status === '이상') ? '미조치' : '';
+          const dayExtrasRec = (it.id === 13) ? getDayUnmatchedTasks(getSelectedDayNum()) : [];
+          const displayItemName = (it.id === 13 && dayExtrasRec.length > 0) ? `${it.name} (${dayExtrasRec.join(', ')})` : it.name;
           state.records.unshift({
             id: `rec-${Date.now()}-${it.id}`,
             date: dt, time, worker, shift: currentShift,
-            itemId: it.id, itemName: it.name, status: entry.status,
+            itemId: it.id, itemName: displayItemName, status: entry.status,
             note: entry.note || '', handoverStatus: hoStatus, actionNote: ''
           });
 
