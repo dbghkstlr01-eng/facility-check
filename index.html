@@ -218,6 +218,37 @@
 
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 space-y-5 no-print">
 
+    <!-- Resume Pending Photo Upload Banner (v18) -->
+    <section id="resumeUploadBanner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 shadow-sm p-3 sm:p-4">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p id="resumeUploadTitle" class="text-xs sm:text-sm font-bold text-amber-950">미완료 사진 업로드가 있습니다</p>
+            <p id="resumeUploadSub" class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">전화·앱 전환 등으로 중단된 사진이 기기에 안전하게 보관되어 있습니다. 이미 올라간 사진은 건너뛰고 남은 사진만 이어서 업로드합니다.</p>
+          </div>
+        </div>
+        <button id="btnResumeUploadNow" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>이어서 업로드</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Live Upload Progress Bar (v18) -->
+    <section id="uploadProgressBanner" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50 shadow-sm p-3 sm:p-4 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span id="uploadProgressLabel" class="text-xs sm:text-sm font-bold text-indigo-950">사진 업로드 준비 중...</span>
+        <span id="uploadProgressPct" class="text-[11px] font-bold text-indigo-700">0%</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-indigo-100 overflow-hidden">
+        <div id="uploadProgressBar" class="h-full rounded-full bg-indigo-600 transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <p class="text-[10px] sm:text-[11px] text-indigo-800">완료된 사진부터 즉시 기기 저장공간에서 정리되며, 중단되어도 남은 사진만 안전하게 보관됩니다.</p>
+    </section>
+
     <!-- Compact Quick Access Bar for All 17 Standard Forms -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-3.5 space-y-2">
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -858,9 +889,10 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v17_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
-      const SYNC_QUEUE_KEY = 'facility_sync_queue_v17';
+      const STORAGE_KEY = 'facility_v18_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
+      const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
       const IDB_VERSION = 1;
       const _photoMemStore = {};
@@ -895,6 +927,23 @@
           } catch (e) { resolve(); }
         }));
       }
+      function idbGetPhoto(key) {
+        if (!key) return Promise.resolve('');
+        if (_photoMemStore[key]) return Promise.resolve(_photoMemStore[key]);
+        return openPhotoIdb().then((db) => new Promise((resolve) => {
+          if (!db) { resolve(''); return; }
+          try {
+            const tx = db.transaction('photos', 'readonly');
+            const req = tx.objectStore('photos').get(key);
+            req.onsuccess = () => {
+              const val = (typeof req.result === 'string' && req.result) ? req.result : '';
+              if (val) _photoMemStore[key] = val;
+              resolve(val);
+            };
+            req.onerror = () => resolve('');
+          } catch (e) { resolve(''); }
+        }));
+      }
       function idbDeletePhoto(key) {
         if (!key) return Promise.resolve();
         delete _photoMemStore[key];
@@ -907,6 +956,135 @@
             tx.onerror = () => resolve();
           } catch (e) { resolve(); }
         }));
+      }
+      function idbGetMeta(key) {
+        return openPhotoIdb().then((db) => new Promise((resolve) => {
+          if (!db) { resolve(null); return; }
+          try {
+            const tx = db.transaction('meta', 'readonly');
+            const req = tx.objectStore('meta').get(key);
+            req.onsuccess = () => resolve(req.result === undefined ? null : req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        }));
+      }
+      function collectPendingIdbKeys() {
+        const keys = new Set();
+        const scanArr = (arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((p) => {
+            if (p && typeof p === 'object' && p.idbKey && !p.uploaded) keys.add(p.idbKey);
+            else if (typeof p === 'string' && p.startsWith('idb:')) keys.add(p);
+          });
+        };
+        if (state && state.draft) {
+          Object.keys(state.draft).forEach((id) => scanArr(state.draft[id] && state.draft[id].photos));
+        }
+        if (state && state.detailForms) {
+          Object.keys(state.detailForms).forEach((dt) => {
+            const forms = state.detailForms[dt] || {};
+            Object.keys(forms).forEach((fid) => {
+              const saved = forms[fid];
+              if (saved && Array.isArray(saved.rows)) {
+                saved.rows.forEach((r) => scanArr(r && r.photos));
+              }
+            });
+          });
+        }
+        try {
+          loadSyncQueue().forEach((item) => {
+            if (item && Array.isArray(item.photos)) {
+              item.photos.forEach((pm) => {
+                if (pm && pm.idbKey && !pm.uploaded) keys.add(pm.idbKey);
+              });
+            }
+          });
+        } catch (e) {}
+        return Array.from(keys);
+      }
+      async function hydratePendingPhotosFromIdb() {
+        const keys = collectPendingIdbKeys();
+        let loaded = 0;
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!_photoMemStore[k]) {
+            const val = await idbGetPhoto(k);
+            if (val) loaded++;
+          }
+        }
+        if (loaded > 0) {
+          try { renderChecklistAndDashboard(); } catch (e) {}
+          try { if (typeof renderDetailFormTable === 'function' && activeDetailDraft) renderDetailFormTable(); } catch (e) {}
+        }
+        try { renderSyncQueueUI(); } catch (e) {}
+        return loaded;
+      }
+      function markPhotoUploadedInState(idbKey, meta) {
+        if (!idbKey || !meta) return false;
+        let touched = false;
+        const patchArr = (arr) => {
+          if (!Array.isArray(arr)) return;
+          for (let i = 0; i < arr.length; i++) {
+            const p = arr[i];
+            if (p && typeof p === 'object' && p.idbKey === idbKey) {
+              arr[i] = Object.assign({}, p, {
+                uploaded: true,
+                fileId: meta.fileId || p.fileId || '',
+                viewUrl: meta.viewUrl || p.viewUrl || '',
+                thumbUrl: meta.thumbUrl || p.thumbUrl || ''
+              });
+              touched = true;
+            } else if (typeof p === 'string' && p === idbKey) {
+              arr[i] = {
+                idbKey,
+                uploaded: true,
+                fileId: meta.fileId || '',
+                viewUrl: meta.viewUrl || '',
+                thumbUrl: meta.thumbUrl || ''
+              };
+              touched = true;
+            }
+          }
+        };
+        if (state && state.draft) {
+          Object.keys(state.draft).forEach((id) => patchArr(state.draft[id] && state.draft[id].photos));
+        }
+        if (state && state.detailForms) {
+          Object.keys(state.detailForms).forEach((dt) => {
+            const forms = state.detailForms[dt] || {};
+            Object.keys(forms).forEach((fid) => {
+              const saved = forms[fid];
+              if (saved && Array.isArray(saved.rows)) {
+                saved.rows.forEach((r) => patchArr(r && r.photos));
+              }
+            });
+          });
+        }
+        if (typeof activeDetailDraft !== 'undefined' && activeDetailDraft && Array.isArray(activeDetailDraft.rows)) {
+          activeDetailDraft.rows.forEach((r) => patchArr(r && r.photos));
+        }
+        if (touched) saveState();
+        return touched;
+      }
+      let _wakeLockSentinel = null;
+      let isUploadingNow = false;
+      async function acquireWakeLock() {
+        try {
+          if (typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+            _wakeLockSentinel = await navigator.wakeLock.request('screen');
+            if (_wakeLockSentinel && typeof _wakeLockSentinel.addEventListener === 'function') {
+              _wakeLockSentinel.addEventListener('release', () => { _wakeLockSentinel = null; });
+            }
+          }
+        } catch (e) { _wakeLockSentinel = null; }
+      }
+      async function releaseWakeLock() {
+        try {
+          if (_wakeLockSentinel && typeof _wakeLockSentinel.release === 'function') {
+            await _wakeLockSentinel.release();
+          }
+        } catch (e) {}
+        _wakeLockSentinel = null;
       }
       function idbSetMeta(key, val) {
         return openPhotoIdb().then((db) => new Promise((resolve) => {
@@ -3008,12 +3186,19 @@
         // A) 메인 일일 점검 카드에 직접 첨부된 사진 (+ 세부점검_DB 행 생성으로 K열 사진링크 누락 방지)
         (checkedItemsList || []).forEach((it) => {
           const entry = state.draft[it.id] || {};
-          const validPhotos = (Array.isArray(entry.photos) ? entry.photos : []).map((p) => ({ raw: p, src: resolvePhotoSrc(p) })).filter((x) => isValidJpegDataUrl(x.src));
-          if (validPhotos.length > 0) {
+          const rawArr = Array.isArray(entry.photos) ? entry.photos : [];
+          const totalPhotos = rawArr.filter((p) => p && ((typeof p === 'object' && (p.idbKey || p.viewUrl || p.uploaded)) || (typeof p === 'string' && (p.startsWith('data:image/') || p.startsWith('idb:'))))).length;
+          if (totalPhotos > 0) {
             const formName = '일일점검';
             const rowName = `${it.id}.${it.name}`;
             const slotKey = `${formName}|${rowName}`;
-            validPhotos.forEach((item, pIdx) => {
+            rawArr.forEach((raw, pIdx) => {
+              if (!raw) return;
+              const isUploaded = (typeof raw === 'object' && raw.uploaded === true && Boolean(raw.viewUrl));
+              const idbKey = (typeof raw === 'object' && raw.idbKey) ? raw.idbKey : (typeof raw === 'string' && raw.startsWith('idb:') ? raw : null);
+              const inlineSrc = (typeof raw === 'string' && isValidJpegDataUrl(raw)) ? raw : resolvePhotoSrc(raw);
+              if (isUploaded) return;
+              if (!idbKey && !isValidJpegDataUrl(inlineSrc)) return;
               photos.push({
                 formName,
                 rowName,
@@ -3021,8 +3206,12 @@
                 slotKey,
                 index: pIdx + 1,
                 mimeType: 'image/jpeg',
-                base64Data: item.src,
-                idbKey: (item.raw && item.raw.idbKey) || null
+                base64Data: isValidJpegDataUrl(inlineSrc) ? inlineSrc : '',
+                idbKey: idbKey,
+                uploaded: false,
+                fileId: '',
+                viewUrl: '',
+                thumbUrl: ''
               });
             });
             detailRows.push({
@@ -3032,7 +3221,7 @@
               results: `상태:${entry.status || '정상'}`,
               note: String(entry.note || '').trim(),
               status: entry.status || '정상',
-              photoCount: validPhotos.length,
+              photoCount: totalPhotos,
               photoKeys: [slotKey]
             });
           }
@@ -3068,13 +3257,20 @@
               }
             });
             const note = (rowState.note || '').trim();
-            const validPhotos = (Array.isArray(rowState.photos) ? rowState.photos : []).map((p) => ({ raw: p, src: resolvePhotoSrc(p) })).filter((x) => isValidJpegDataUrl(x.src));
+            const rawArr = Array.isArray(rowState.photos) ? rowState.photos : [];
+            const totalPhotos = rawArr.filter((p) => p && ((typeof p === 'object' && (p.idbKey || p.viewUrl || p.uploaded)) || (typeof p === 'string' && (p.startsWith('data:image/') || p.startsWith('idb:'))))).length;
             const photoKeys = [];
 
-            if (validPhotos.length > 0) {
+            if (totalPhotos > 0) {
               const slotKey = `${formName}|${rowName}`;
               photoKeys.push(slotKey);
-              validPhotos.forEach((item, pIdx) => {
+              rawArr.forEach((raw, pIdx) => {
+                if (!raw) return;
+                const isUploaded = (typeof raw === 'object' && raw.uploaded === true && Boolean(raw.viewUrl));
+                const idbKey = (typeof raw === 'object' && raw.idbKey) ? raw.idbKey : (typeof raw === 'string' && raw.startsWith('idb:') ? raw : null);
+                const inlineSrc = (typeof raw === 'string' && isValidJpegDataUrl(raw)) ? raw : resolvePhotoSrc(raw);
+                if (isUploaded) return;
+                if (!idbKey && !isValidJpegDataUrl(inlineSrc)) return;
                 photos.push({
                   formName,
                   rowName,
@@ -3082,8 +3278,12 @@
                   slotKey,
                   index: pIdx + 1,
                   mimeType: 'image/jpeg',
-                  base64Data: item.src,
-                  idbKey: (item.raw && item.raw.idbKey) || null
+                  base64Data: isValidJpegDataUrl(inlineSrc) ? inlineSrc : '',
+                  idbKey: idbKey,
+                  uploaded: false,
+                  fileId: '',
+                  viewUrl: '',
+                  thumbUrl: ''
                 });
               });
             }
@@ -3096,7 +3296,7 @@
                 results: resParts.join(' | '),
                 note: note,
                 status: rowStatus,
-                photoCount: validPhotos.length,
+                photoCount: totalPhotos,
                 photoKeys
               });
             }
@@ -3408,24 +3608,49 @@
 
       els.sharedPhotoInput.addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
-        if (!file || !activePhotoTarget) return;
+        const target = activePhotoTarget;
+        if (!file || !target) return;
         try {
-          const dataUrl = await compressImageFile(file, 1024, 0.78);
-          if (activePhotoTarget.kind === 'item') {
-            const id = activePhotoTarget.itemId;
+          const dataUrl = await compressImageFile(file, 960, 0.70);
+          const dtNow = state.date || todayISO();
+          const rand = Math.random().toString(36).slice(2, 7);
+          if (target.kind === 'item') {
+            const id = target.itemId;
+            const idbKey = `idb:item:${dtNow}:${id}:${Date.now()}_${rand}`;
+            await idbPutPhoto(idbKey, dataUrl);
             if (!state.draft[id]) state.draft[id] = { status: '', note: '', photos: [] };
             if (!Array.isArray(state.draft[id].photos)) state.draft[id].photos = [];
-            state.draft[id].photos.push(dataUrl);
+            state.draft[id].photos.push({
+              idbKey,
+              uploaded: false,
+              status: state.draft[id].status || '정상',
+              label: `항목 ${id}`,
+              createdAt: new Date().toISOString()
+            });
             saveState();
             renderChecklistAndDashboard();
-            showToast('사진 첨부 완료 (저장 시 드라이브 자동 업로드)');
-          } else if (activePhotoTarget.kind === 'detail' && activeDetailDraft) {
-            const row = activeDetailDraft.rows[activePhotoTarget.rIdx];
+            showToast('사진 즉시 보관 완료 (저장 전 중단돼도 안전 유지)');
+          } else if (target.kind === 'detail' && activeDetailDraft) {
+            const rIdx = target.rIdx;
+            const row = activeDetailDraft.rows[rIdx];
             if (row) {
+              const fid = activeDetailDraft.formId || 'detail';
+              const idbKey = `idb:detail:${dtNow}:${fid}:${rIdx}:${Date.now()}_${rand}`;
+              await idbPutPhoto(idbKey, dataUrl);
               if (!Array.isArray(row.photos)) row.photos = [];
-              row.photos.push(dataUrl);
+              row.photos.push({
+                idbKey,
+                uploaded: false,
+                label: `${fid}#${rIdx + 1}`,
+                createdAt: new Date().toISOString()
+              });
+              // 세부점검표 저장 버튼을 누르기 전 전화가 와도 유실되지 않도록 즉시 영구 저장
+              if (!state.detailForms) state.detailForms = {};
+              if (!state.detailForms[dtNow]) state.detailForms[dtNow] = {};
+              state.detailForms[dtNow][fid] = cloneObj(activeDetailDraft);
+              saveState();
               renderDetailFormTable();
-              showToast('사진 증빙 첨부 완료 (저장 시 드라이브 자동 업로드)');
+              showToast('사진 증빙 즉시 보관 완료 (저장 전 중단돼도 안전 유지)');
             }
           }
         } catch (err) {
@@ -3774,8 +3999,81 @@
               detailRows
             };
 
-            const syncResult = await runTwoStepSync(webhookUrl, apiPin, recordPayload, photos, (label) => {
+            const queueId = `${dt}|${currentShift}|photos`;
+            const photoManifest = photos.map((p) => ({
+              idbKey: p.idbKey || null,
+              formName: p.formName,
+              rowName: p.rowName,
+              status: p.status || '정상',
+              slotKey: p.slotKey,
+              index: p.index || 1,
+              mimeType: p.mimeType || 'image/jpeg',
+              uploaded: Boolean(p.uploaded),
+              fileId: p.fileId || '',
+              viewUrl: p.viewUrl || '',
+              thumbUrl: p.thumbUrl || ''
+            }));
+            // 업로드 시작 전에 미리 대기열 체크포인트 생성 → 업로드 도중 전화/강제종료돼도 남은 사진 보존!
+            if (photoManifest.length > 0) {
+              addSyncQueueItem({
+                id: queueId,
+                date: dt,
+                shift: currentShift,
+                worker: workerKey,
+                type: 'photos',
+                recordOk: false,
+                label: `${dt} ${currentShift} 사진 ${photoManifest.length}장 업로드 대기`,
+                reason: '업로드 진행 중...',
+                at: `${dt} ${time}`,
+                photos: photoManifest
+              });
+            }
+
+            const syncResult = await runTwoStepSync(webhookUrl, apiPin, recordPayload, photoManifest, (info) => {
+              const label = (typeof info === 'string') ? info : (info && info.label ? info.label : '전송 중...');
               els.btnSaveAndSubmit.textContent = label;
+              if (info && typeof info === 'object') {
+                updateUploadProgressUI(info.done || 0, info.total || photoManifest.length, label);
+              }
+            }, {
+              onRecordSuccess: () => {
+                if (photoManifest.length > 0) {
+                  addSyncQueueItem({
+                    id: queueId,
+                    date: dt,
+                    shift: currentShift,
+                    worker: workerKey,
+                    type: 'photos',
+                    recordOk: true,
+                    label: `${dt} ${currentShift} 사진 ${photoManifest.length}장 업로드 대기`,
+                    reason: '기록 완료 · 사진 업로드 중...',
+                    at: `${dt} ${time}`,
+                    photos: photoManifest
+                  });
+                }
+              },
+              onPhotoSuccess: (pm, pJson) => {
+                pm.uploaded = true;
+                pm.fileId = (pJson && pJson.fileId) || '';
+                pm.viewUrl = (pJson && pJson.viewUrl) || '';
+                pm.thumbUrl = (pJson && pJson.thumbUrl) || '';
+                const remaining = photoManifest.filter((x) => !x.uploaded).length;
+                addSyncQueueItem({
+                  id: queueId,
+                  date: dt,
+                  shift: currentShift,
+                  worker: workerKey,
+                  type: 'photos',
+                  recordOk: true,
+                  label: `${dt} ${currentShift} 사진 ${remaining}/${photoManifest.length}장 미전송`,
+                  reason: remaining > 0 ? '업로드 진행 중...' : '완료',
+                  at: `${dt} ${time}`,
+                  photos: photoManifest
+                });
+                if (pm.idbKey) {
+                  markPhotoUploadedInState(pm.idbKey, pm);
+                }
+              }
             });
 
             if (syncResult.authError) {
@@ -3789,31 +4087,38 @@
 
             if (!syncResult.recordOk) {
               addSyncQueueItem({
-                id: `${dt}|${currentShift}|record`,
+                id: queueId,
                 date: dt,
                 shift: currentShift,
+                worker: workerKey,
                 type: 'record',
-                label: `${dt} ${currentShift} 점검 기록 (사진 ${photos.length}장 포함)`,
+                recordOk: false,
+                label: `${dt} ${currentShift} 점검 기록 (사진 ${photoManifest.length}장 포함)`,
                 reason: syncResult.errorMsg || '알 수 없는 오류',
-                at: `${dt} ${time}`
+                at: `${dt} ${time}`,
+                photos: photoManifest
               });
               sheetNote = ` (시트 전송 실패: ${syncResult.errorMsg} — 대기열 저장됨)`;
               toastType = 'warning';
-            } else if (photos.length > 0 && syncResult.failedPhotos > 0) {
+            } else if (photoManifest.length > 0 && syncResult.failedPhotos > 0) {
+              const remCount = photoManifest.filter((x) => !x.uploaded).length;
               addSyncQueueItem({
-                id: `${dt}|${currentShift}|photos`,
+                id: queueId,
                 date: dt,
                 shift: currentShift,
+                worker: workerKey,
                 type: 'photos',
-                label: `${dt} ${currentShift} 사진 ${syncResult.failedPhotos}/${photos.length}장 미전송`,
-                reason: syncResult.lastPhotoError || '사진 업로드 오류',
-                at: `${dt} ${time}`
+                recordOk: true,
+                label: `${dt} ${currentShift} 사진 ${remCount}/${photoManifest.length}장 미전송`,
+                reason: syncResult.lastPhotoError || '사진 업로드 중단/오류',
+                at: `${dt} ${time}`,
+                photos: photoManifest
               });
-              sheetNote = ` (기록 전송 완료 · 사진 ${syncResult.uploadedPhotos}/${photos.length}장 완료, 실패 ${syncResult.failedPhotos}장: ${syncResult.lastPhotoError})`;
+              sheetNote = ` (기록 전송 완료 · 사진 ${syncResult.uploadedPhotos}/${photoManifest.length}장 완료, 남음 ${remCount}장: ${syncResult.lastPhotoError})`;
               toastType = 'warning';
             } else {
               removeSyncQueueForDateShift(dt, currentShift);
-              const photoTxt = photos.length ? `, 사진 ${syncResult.uploadedPhotos}장 Drive 저장` : '';
+              const photoTxt = photoManifest.length ? `, 사진 ${syncResult.uploadedPhotos}장 Drive 저장` : '';
               sheetNote = ` (시트 전송 완료${photoTxt})`;
             }
           }
@@ -4132,8 +4437,19 @@
       function loadSyncQueue() {
         try {
           const raw = localStorage.getItem(SYNC_QUEUE_KEY);
-          const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+          // v17 대기열 안전 마이그레이션
+          for (let i = 0; i < LEGACY_SYNC_QUEUE_KEYS.length; i++) {
+            const lRaw = localStorage.getItem(LEGACY_SYNC_QUEUE_KEYS[i]);
+            if (lRaw) {
+              const lArr = JSON.parse(lRaw);
+              if (Array.isArray(lArr) && lArr.length > 0) return lArr;
+            }
+          }
+          return [];
         } catch (e) { return []; }
       }
       let _syncQueueMem = null;
@@ -4153,11 +4469,45 @@
         const q = loadSyncQueue().filter((x) => !(x.date === dt && x.shift === shift));
         saveSyncQueue(q);
       }
+      function countPendingPhotosInQueue(q) {
+        let total = 0;
+        (Array.isArray(q) ? q : []).forEach((item) => {
+          if (item && Array.isArray(item.photos)) {
+            total += item.photos.filter((p) => p && !p.uploaded).length;
+          }
+        });
+        return total;
+      }
+      function updateUploadProgressUI(done, total, labelText) {
+        const box = document.getElementById('uploadProgressBanner');
+        const lbl = document.getElementById('uploadProgressLabel');
+        const pctEl = document.getElementById('uploadProgressPct');
+        const bar = document.getElementById('uploadProgressBar');
+        if (!box) return;
+        if (total <= 0) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        const pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+        if (lbl) lbl.textContent = labelText || `사진 업로드 중 (${done} / ${total}장 완료)`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (bar) bar.style.width = `${pct}%`;
+      }
+      function hideUploadProgressUI() {
+        const box = document.getElementById('uploadProgressBanner');
+        if (box) box.classList.add('hidden');
+      }
       function renderSyncQueueUI() {
         const q = loadSyncQueue();
         const badge = document.getElementById('syncQueueCountBadge');
         const wrap = document.getElementById('syncQueueDetailWrap');
         const list = document.getElementById('syncQueueDetailList');
+        const banner = document.getElementById('resumeUploadBanner');
+        const bannerTitle = document.getElementById('resumeUploadTitle');
+        const bannerSub = document.getElementById('resumeUploadSub');
+        const pendingPhotos = countPendingPhotosInQueue(q);
+
         if (badge) badge.textContent = String(q.length);
         if (wrap && list) {
           if (q.length === 0) {
@@ -4165,7 +4515,28 @@
             list.innerHTML = '';
           } else {
             wrap.classList.remove('hidden');
-            list.innerHTML = q.map((item) => `<div>• <strong>${esc(item.label)}</strong> — ${esc(item.reason || '')}</div>`).join('');
+            list.innerHTML = q.map((item) => {
+              const pRem = Array.isArray(item.photos) ? item.photos.filter((p) => p && !p.uploaded).length : 0;
+              const extra = pRem > 0 ? ` (남은 사진 ${pRem}장)` : '';
+              return `<div>• <strong>${esc(item.label)}${esc(extra)}</strong> — ${esc(item.reason || '')}</div>`;
+            }).join('');
+          }
+        }
+        if (banner) {
+          if (q.length > 0 && !isUploadingNow) {
+            banner.classList.remove('hidden');
+            if (bannerTitle) {
+              bannerTitle.textContent = pendingPhotos > 0
+                ? `미완료 사진 업로드 ${pendingPhotos}장 있음`
+                : `미전송 점검 기록 ${q.length}건 대기 중`;
+            }
+            if (bannerSub) {
+              bannerSub.textContent = pendingPhotos > 0
+                ? '이미 올라간 사진은 건너뛰고 남은 사진만 이어서 업로드합니다. (기기 IndexedDB 안전 보관 중)'
+                : '네트워크 연결 시 [이어서 업로드]를 눌러 시트 전송을 완료해 주세요.';
+            }
+          } else {
+            banner.classList.add('hidden');
           }
         }
       }
@@ -4220,100 +4591,155 @@
         }
       }
 
-      async function runTwoStepSync(webhookUrl, apiPin, recordPayload, photos, onProgress) {
+      async function runTwoStepSync(webhookUrl, apiPin, recordPayload, photos, onProgress, hooks) {
+        const opts = hooks || {};
         const out = {
-          recordOk: false,
+          recordOk: Boolean(opts.skipRecord),
           authError: null,
           errorMsg: '',
           uploadedPhotos: 0,
+          skippedPhotos: 0,
           failedPhotos: 0,
           lastPhotoError: '',
           photoLinks: {}
         };
+        const photoList = Array.isArray(photos) ? photos : [];
+        const totalCount = photoList.length;
 
-        // Step 1: lightweight record & detailRows (no base64 photos!)
+        isUploadingNow = true;
+        renderSyncQueueUI();
+        await acquireWakeLock();
         try {
-          if (onProgress) onProgress('1/2 기록 전송 중...');
-          const resp = await fetchWithTimeout(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(recordPayload)
-          }, 30000);
-          const json = await parseAppsScriptJson(resp);
-          if (json && json.ok === false) {
-            if (json.error === 'INVALID_PIN' || json.error === 'PIN_NOT_CONFIGURED') {
-              out.authError = json.error;
+          // Step 1: lightweight record & detailRows (skip when already saved on resume!)
+          if (!opts.skipRecord) {
+            try {
+              if (onProgress) onProgress({ phase: 'record', done: 0, total: totalCount, label: '1/2 기록 전송 중...' });
+              const resp = await fetchWithTimeout(webhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(recordPayload)
+              }, 30000);
+              const json = await parseAppsScriptJson(resp);
+              if (json && json.ok === false) {
+                if (json.error === 'INVALID_PIN' || json.error === 'PIN_NOT_CONFIGURED') {
+                  out.authError = json.error;
+                  return out;
+                }
+                out.errorMsg = json.message || json.error || '시트 저장 실패';
+                return out;
+              }
+              out.recordOk = true;
+              if (typeof opts.onRecordSuccess === 'function') opts.onRecordSuccess(json);
+            } catch (err) {
+              out.errorMsg = classifyFetchError(err);
               return out;
             }
-            out.errorMsg = json.message || json.error || '시트 저장 실패';
-            return out;
           }
-          out.recordOk = true;
-        } catch (err) {
-          out.errorMsg = classifyFetchError(err);
-          return out;
-        }
 
-        // Step 2: upload photos one-by-one with 1 automatic retry per photo
-        if (Array.isArray(photos) && photos.length > 0) {
-          for (let i = 0; i < photos.length; i++) {
-            const p = photos[i];
-            const uploadBody = {
-              action: 'uploadPhoto',
-              pin: apiPin,
-              targetDate: recordPayload.targetDate,
-              worker: normalizeWorker(recordPayload.worker || ''),
-              shift: recordPayload.shift,
-              photo: {
-                formName: p.formName,
-                rowName: p.rowName,
-                status: p.status || '정상',
-                slotKey: p.slotKey,
-                index: p.index || 1,
-                replaceSlot: (p.index || 1) === 1,
-                mimeType: p.mimeType || 'image/jpeg',
-                base64Data: p.base64Data
+          // Step 2: per-photo resume upload (skip already uploaded, checkpoint & delete IDB individually)
+          let doneSoFar = photoList.filter((x) => x && x.uploaded === true).length;
+          if (totalCount > 0) {
+            for (let i = 0; i < totalCount; i++) {
+              const p = photoList[i];
+              if (!p) continue;
+              if (p.uploaded === true) {
+                out.skippedPhotos++;
+                out.uploadedPhotos++;
+                if (p.viewUrl) {
+                  if (!out.photoLinks[p.slotKey]) out.photoLinks[p.slotKey] = [];
+                  out.photoLinks[p.slotKey].push(p.viewUrl);
+                }
+                continue;
               }
-            };
-            let okThis = false;
-            let lastErr = '';
-            for (let attempt = 0; attempt < 2; attempt++) {
-              try {
-                if (onProgress) onProgress(`2/2 사진 업로드 (${i + 1}/${photos.length})${attempt ? ' 재시도' : ''}...`);
-                const pResp = await fetchWithTimeout(webhookUrl, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                  body: JSON.stringify(uploadBody)
-                }, 45000);
-                const pJson = await parseAppsScriptJson(pResp);
-                if (pJson && pJson.ok === false) {
-                  lastErr = pJson.message || pJson.error || '사진 업로드 실패';
-                  if (pJson.error === 'INVALID_PIN' || pJson.error === 'PIN_NOT_CONFIGURED') {
-                    out.authError = pJson.error;
+
+              // IndexedDB에서 base64 로드 (페이지 리로드/OS 탭 정리 후에도 복원 가능)
+              let base64Data = (typeof p.base64Data === 'string' && isValidJpegDataUrl(p.base64Data)) ? p.base64Data : '';
+              if (!base64Data && p.idbKey) {
+                base64Data = await idbGetPhoto(p.idbKey);
+              }
+              if (!isValidJpegDataUrl(base64Data)) {
+                out.failedPhotos++;
+                out.lastPhotoError = '로컬 사진 데이터를 읽지 못했습니다';
+                continue;
+              }
+
+              const uploadBody = {
+                action: 'uploadPhoto',
+                pin: apiPin,
+                targetDate: recordPayload.targetDate,
+                worker: normalizeWorker(recordPayload.worker || ''),
+                shift: recordPayload.shift,
+                photo: {
+                  formName: p.formName,
+                  rowName: p.rowName,
+                  status: p.status || '정상',
+                  slotKey: p.slotKey,
+                  index: p.index || 1,
+                  replaceSlot: (p.index || 1) === 1 && !p.uploaded,
+                  mimeType: p.mimeType || 'image/jpeg',
+                  base64Data: base64Data
+                }
+              };
+              let okThis = false;
+              let lastErr = '';
+              let okJson = null;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  const lbl = `사진 업로드 중 (${doneSoFar} / ${totalCount}장 완료)${attempt ? ' · 재시도' : ''}`;
+                  if (onProgress) onProgress({ phase: 'photo', done: doneSoFar, total: totalCount, currentIdx: i, label: lbl });
+                  const pResp = await fetchWithTimeout(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(uploadBody)
+                  }, 45000);
+                  const pJson = await parseAppsScriptJson(pResp);
+                  if (pJson && pJson.ok === false) {
+                    lastErr = pJson.message || pJson.error || '사진 업로드 실패';
+                    if (pJson.error === 'INVALID_PIN' || pJson.error === 'PIN_NOT_CONFIGURED') {
+                      out.authError = pJson.error;
+                      break;
+                    }
+                  } else {
+                    okThis = true;
+                    okJson = pJson || {};
                     break;
                   }
-                } else {
-                  okThis = true;
-                  if (pJson && pJson.viewUrl) {
-                    if (!out.photoLinks[p.slotKey]) out.photoLinks[p.slotKey] = [];
-                    out.photoLinks[p.slotKey].push(pJson.viewUrl);
-                    if (p.idbKey) idbDeletePhoto(p.idbKey);
-                  }
-                  break;
+                } catch (pErr) {
+                  lastErr = classifyFetchError(pErr);
                 }
-              } catch (pErr) {
-                lastErr = classifyFetchError(pErr);
               }
+
+              if (okThis) {
+                doneSoFar++;
+                out.uploadedPhotos++;
+                p.uploaded = true;
+                if (okJson && okJson.viewUrl) {
+                  if (!out.photoLinks[p.slotKey]) out.photoLinks[p.slotKey] = [];
+                  out.photoLinks[p.slotKey].push(okJson.viewUrl);
+                }
+                // 성공한 바로 이 사진만 즉시 체크포인트 + IndexedDB 해제 (나머지는 안전 보존!)
+                if (typeof opts.onPhotoSuccess === 'function') {
+                  try { opts.onPhotoSuccess(p, okJson || {}); } catch (cbErr) {}
+                }
+                if (p.idbKey) {
+                  await idbDeletePhoto(p.idbKey);
+                }
+                if (onProgress) onProgress({ phase: 'photo', done: doneSoFar, total: totalCount, currentIdx: i, label: `사진 업로드 중 (${doneSoFar} / ${totalCount}장 완료)` });
+              } else {
+                out.failedPhotos++;
+                out.lastPhotoError = lastErr;
+                // 실패한 사진의 IndexedDB와 대기열은 절대 삭제하지 않음
+              }
+              if (out.authError) break;
             }
-            if (okThis) out.uploadedPhotos++;
-            else {
-              out.failedPhotos++;
-              out.lastPhotoError = lastErr;
-            }
-            if (out.authError) break;
           }
+          return out;
+        } finally {
+          isUploadingNow = false;
+          await releaseWakeLock();
+          hideUploadProgressUI();
+          renderSyncQueueUI();
         }
-        return out;
       }
 
       // Connection test & queue buttons inside #modalWebhook
@@ -4353,49 +4779,170 @@
         });
       }
 
+      async function resumePendingPhotoUploads(sourceLabel) {
+        if (isUploadingNow) {
+          showToast('이미 업로드가 진행 중입니다.', 'warning');
+          return { doneCount: 0, remaining: loadSyncQueue().length };
+        }
+        const q = loadSyncQueue();
+        if (!q.length) {
+          if (sourceLabel === 'modal') setWebhookStatus('재전송할 미전송 대기 항목이 없습니다.', 'ok');
+          return { doneCount: 0, remaining: 0 };
+        }
+        const url = getWebhookUrl();
+        const pin = getApiPin();
+        if (!url || !pin) {
+          const msg = 'URL과 보안 암호(PIN)를 저장한 뒤 다시 시도해 주세요.';
+          if (sourceLabel === 'modal') setWebhookStatus(msg, 'warn');
+          showToast(msg, 'warning');
+          return { doneCount: 0, remaining: q.length };
+        }
+        if (sourceLabel === 'modal') setWebhookStatus(`미전송 대기열 ${q.length}건 이어서 업로드 중...`, 'warn');
+
+        let doneCount = 0;
+        let totalUploaded = 0;
+        let totalSkipped = 0;
+        for (const item of q.slice()) {
+          const dt = item.date;
+          const shift = item.shift;
+          const recs = (state.records || []).filter((r) => r.date === dt && r.shift === shift);
+          const checkedItems = recs.map((r) => ({ id: r.itemId, name: r.itemName }));
+          const built = buildPhotosAndDetailPayload(dt, checkedItems);
+          // 기존 manifest(item.photos)가 있으면 그 체크포인트 상태(uploaded:true/false)를 그대로 유지하여 이어올리기!
+          const photoManifest = (Array.isArray(item.photos) && item.photos.length > 0)
+            ? item.photos.map((pm) => Object.assign({}, pm))
+            : built.photos.map((p) => ({
+                idbKey: p.idbKey || null,
+                formName: p.formName,
+                rowName: p.rowName,
+                status: p.status || '정상',
+                slotKey: p.slotKey,
+                index: p.index || 1,
+                mimeType: p.mimeType || 'image/jpeg',
+                uploaded: Boolean(p.uploaded),
+                fileId: p.fileId || '',
+                viewUrl: p.viewUrl || '',
+                thumbUrl: p.thumbUrl || ''
+              }));
+
+          const normal = recs.filter((r) => r.status === '정상').length;
+          const caution = recs.filter((r) => r.status === '주의').length;
+          const issue = recs.filter((r) => r.status === '이상').length;
+          const abnormals = recs.filter((r) => r.status === '주의' || r.status === '이상').map((r) => `[${r.status}] ${r.itemName}${r.note ? ' - ' + r.note : ''}`);
+          const workerName = item.worker || (recs[0] && recs[0].worker) || state.inspector || state.worker || '';
+          const skipRecord = Boolean(item.recordOk === true);
+
+          const res = await runTwoStepSync(url, pin, {
+            action: 'saveRecord',
+            pin,
+            submittedAt: `${dt} ${nowTimeStr()}`,
+            targetDate: dt,
+            worker: workerName,
+            shift,
+            progress: recs.length ? 100 : 0,
+            normal, caution, issue,
+            abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
+            memo: '',
+            detailRows: built.detailRows
+          }, photoManifest, (info) => {
+            if (info && typeof info === 'object') {
+              updateUploadProgressUI(info.done || 0, info.total || photoManifest.length, info.label);
+            }
+          }, {
+            skipRecord,
+            onRecordSuccess: () => {
+              item.recordOk = true;
+              addSyncQueueItem(Object.assign({}, item, { recordOk: true, photos: photoManifest, reason: '기록 완료 · 사진 이어올리기 중...' }));
+            },
+            onPhotoSuccess: (pm, pJson) => {
+              pm.uploaded = true;
+              pm.fileId = (pJson && pJson.fileId) || '';
+              pm.viewUrl = (pJson && pJson.viewUrl) || '';
+              pm.thumbUrl = (pJson && pJson.thumbUrl) || '';
+              const remNow = photoManifest.filter((x) => !x.uploaded).length;
+              addSyncQueueItem(Object.assign({}, item, {
+                recordOk: true,
+                photos: photoManifest,
+                label: `${dt} ${shift} 사진 ${remNow}/${photoManifest.length}장 미전송`,
+                reason: remNow > 0 ? '이어올리기 진행 중...' : '완료'
+              }));
+              if (pm.idbKey) {
+                markPhotoUploadedInState(pm.idbKey, pm);
+              }
+            }
+          });
+
+          totalUploaded += (res.uploadedPhotos || 0);
+          totalSkipped += (res.skippedPhotos || 0);
+
+          if (res.recordOk && res.failedPhotos === 0) {
+            removeSyncQueueForDateShift(dt, shift);
+            doneCount++;
+          } else {
+            const remNow = photoManifest.filter((x) => !x.uploaded).length;
+            addSyncQueueItem(Object.assign({}, item, {
+              recordOk: res.recordOk,
+              photos: photoManifest,
+              label: remNow > 0 ? `${dt} ${shift} 사진 ${remNow}/${photoManifest.length}장 미전송` : item.label,
+              reason: res.errorMsg || res.lastPhotoError || '재전송 실패'
+            }));
+          }
+        }
+        const remaining = loadSyncQueue().length;
+        const summaryMsg = `재전송 완료: 성공 ${doneCount}건 / 남음 ${remaining}건 (신규 ${Math.max(0, totalUploaded - totalSkipped)}장, 건너뜀 ${totalSkipped}장)`;
+        if (sourceLabel === 'modal') {
+          setWebhookStatus(summaryMsg, doneCount > 0 && remaining === 0 ? 'ok' : 'warn');
+        }
+        showToast(summaryMsg, remaining === 0 ? 'success' : 'warning');
+        return { doneCount, remaining, totalUploaded, totalSkipped };
+      }
+
       const btnRetrySyncQueue = document.getElementById('btnRetrySyncQueue');
       if (btnRetrySyncQueue) {
-        btnRetrySyncQueue.addEventListener('click', async () => {
-          const q = loadSyncQueue();
-          if (!q.length) { setWebhookStatus('재전송할 미전송 대기 항목이 없습니다.', 'ok'); return; }
-          const url = getWebhookUrl();
-          const pin = getApiPin();
-          if (!url || !pin) { setWebhookStatus('URL과 보안 암호(PIN)를 저장한 뒤 다시 시도해 주세요.', 'warn'); return; }
-          setWebhookStatus(`미전송 대기열 ${q.length}건 재전송 중...`, 'warn');
-          let doneCount = 0;
-          for (const item of q.slice()) {
-            const dt = item.date;
-            const shift = item.shift;
-            const recs = (state.records || []).filter((r) => r.date === dt && r.shift === shift);
-            const checkedItems = recs.map((r) => ({ id: r.itemId, name: r.itemName }));
-            const { detailRows, photos } = buildPhotosAndDetailPayload(dt, checkedItems);
-            const normal = recs.filter((r) => r.status === '정상').length;
-            const caution = recs.filter((r) => r.status === '주의').length;
-            const issue = recs.filter((r) => r.status === '이상').length;
-            const abnormals = recs.filter((r) => r.status === '주의' || r.status === '이상').map((r) => `[${r.status}] ${r.itemName}${r.note ? ' - ' + r.note : ''}`);
-            const res = await runTwoStepSync(url, pin, {
-              action: 'saveRecord',
-              pin,
-              submittedAt: `${dt} ${nowTimeStr()}`,
-              targetDate: dt,
-              worker: (recs[0] && recs[0].worker) || state.worker || '',
-              shift,
-              progress: recs.length ? 100 : 0,
-              normal, caution, issue,
-              abnormalItems: abnormals.length ? abnormals.join('\n') : '특이사항 없음',
-              memo: '',
-              detailRows
-            }, photos);
-            if (res.recordOk && res.failedPhotos === 0) {
-              removeSyncQueueForDateShift(dt, shift);
-              doneCount++;
-            } else {
-              addSyncQueueItem(Object.assign({}, item, { reason: res.errorMsg || res.lastPhotoError || '재전송 실패' }));
-            }
-          }
-          setWebhookStatus(`재전송 완료: 성공 ${doneCount}건 / 남음 ${loadSyncQueue().length}건`, doneCount > 0 && loadSyncQueue().length === 0 ? 'ok' : 'warn');
-        });
+        btnRetrySyncQueue.addEventListener('click', () => resumePendingPhotoUploads('modal'));
       }
+      const btnResumeUploadNow = document.getElementById('btnResumeUploadNow');
+      if (btnResumeUploadNow) {
+        btnResumeUploadNow.addEventListener('click', () => resumePendingPhotoUploads('banner'));
+      }
+
+      // === v18 Lifecycle & Interruption Safeguards ===
+      window.addEventListener('beforeunload', (ev) => {
+        try { saveState(); } catch (e) {}
+        if (isUploadingNow) {
+          ev.preventDefault();
+          ev.returnValue = '사진 업로드가 진행 중입니다. 창을 닫으면 전송이 중단됩니다.';
+          return ev.returnValue;
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        try { saveState(); } catch (e) {}
+        try { saveSyncQueue(loadSyncQueue()); } catch (e) {}
+        try { releaseWakeLock(); } catch (e) {}
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          try { saveState(); } catch (e) {}
+          try { saveSyncQueue(loadSyncQueue()); } catch (e) {}
+        } else if (document.visibilityState === 'visible') {
+          hydratePendingPhotosFromIdb();
+          renderSyncQueueUI();
+        }
+      });
+      window.addEventListener('pageshow', () => {
+        hydratePendingPhotosFromIdb();
+        renderSyncQueueUI();
+      });
+      window.addEventListener('online', () => {
+        const q = loadSyncQueue();
+        if (q.length > 0 && !isUploadingNow) {
+          renderSyncQueueUI();
+          showToast('네트워크가 복구되었습니다. 상단 [이어서 업로드]를 눌러 남은 사진을 전송하세요.', 'warning');
+        }
+      });
+
+      // 초기 로드 시 IndexedDB 미완료 사진 복원 및 배너 갱신
+      hydratePendingPhotosFromIdb();
 
       const btnClearSyncQueue = document.getElementById('btnClearSyncQueue');
       if (btnClearSyncQueue) {
