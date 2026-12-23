@@ -117,6 +117,19 @@
       .print-photo-card p { font-size: 7.5pt !important; margin-top: 2px !important; color: #000 !important; }
     }
     .print-only { display: none; }
+    @media print {
+      #printArea.printing-firelog > div:not(.firelog-print-host) { display: none !important; }
+      #printArea.printing-firelog .firelog-print-host { display: block !important; overflow: visible !important; padding: 0 !important; }
+      #printArea.printing-firelog #firelogPrintSheet { display: block !important; }
+      #printArea.printing-firelog #detailFormTableWrap,
+      #printArea.printing-firelog #detailFloorSummaryBar,
+      #printArea.printing-firelog #detailPrintPhotosWrap,
+      #printArea.printing-firelog #firelogNotesWrap { display: none !important; }
+      .fl-print-page { width: 100%; color: #000; font-family: 'Noto Sans KR', sans-serif; }
+      .fl-print-table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+      .fl-print-table th, .fl-print-table td { border: 1px solid #1e293b; padding: 3.5px 5px; vertical-align: middle; }
+      .fl-print-cat { font-weight: 700; text-align: center; background: #f1f5f9; writing-mode: vertical-rl; letter-spacing: 2px; width: 24px; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -131,7 +144,7 @@
           </div>
           <div class="min-w-0">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">시설관리 점검 &amp; 인수인계 시스템</h1>
-            <p class="text-xs text-slate-400 truncate">17개 표준 항목 · 실물 11종+기본 서식 · 사진 증빙 &amp; 전자결재 · 시트 연동</p>
+            <p class="text-xs text-slate-400 truncate">17개 표준 항목 · 실물 12종+기본 서식 · 사진 증빙 &amp; 전자결재 · 시트 연동</p>
           </div>
         </div>
 
@@ -254,7 +267,7 @@
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-1.5">
           <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
-          <h2 class="text-xs sm:text-sm font-bold text-slate-800">표준 점검표 서식 열기 (실물 11종 + 기본 서식 10종)</h2>
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800">표준 점검표 서식 열기 (실물 12종 + 기본 서식 10종)</h2>
         </div>
         <button id="btnToggleMoreForms" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 underline underline-offset-2">
           기본 서식 10종 펼치기
@@ -588,7 +601,7 @@
             <tr>
               <th rowspan="2" class="border border-slate-900 px-2 py-1 bg-slate-100">결<br/>재</th>
               <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">담당</th>
-              <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">팀장</th>
+              <th id="printSigLeaderLabel" class="border border-slate-900 px-4 py-0.5 bg-slate-100">팀장</th>
               <th class="border border-slate-900 px-4 py-0.5 bg-slate-100">소장</th>
             </tr>
             <tr>
@@ -661,10 +674,31 @@
       </div>
 
       <!-- Scrollable Form Table Body -->
-      <div class="flex-1 min-w-0 overflow-y-auto px-2 py-2.5 sm:p-4 space-y-3">
+      <div class="firelog-print-host flex-1 min-w-0 overflow-y-auto px-2 py-2.5 sm:p-4 space-y-3">
         <div id="detailFloorSummaryBar" class="hidden no-print rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3 space-y-2"></div>
         <p class="no-print text-[11px] text-slate-500 px-0.5">표기: <strong class="text-emerald-700">○</strong>(양호) · <strong class="text-amber-700">△</strong>(점검요) · <strong class="text-rose-700">X</strong>(불량) · <strong class="text-slate-600">-</strong>(해당없음)</p>
         <div id="detailFormTableWrap" class="w-full min-w-0 overflow-x-auto" style="-webkit-overflow-scrolling: touch;"></div>
+        <div id="firelogNotesWrap" class="hidden no-print rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">방재업무일지 하단 기록란</span>
+            <span class="text-[10px] text-slate-500">입력 즉시 임시 보관 · 저장 시 시트 및 인쇄본에 자동 반영</span>
+          </div>
+          <div>
+            <label for="firelogWorkContent" class="block text-[11px] font-bold text-slate-700 mb-1">작업 내용</label>
+            <textarea id="firelogWorkContent" rows="3" placeholder="금일 방재 관련 점검·조치·작업 내용을 입력하세요." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="firelogMaterials" class="block text-[11px] font-bold text-slate-700 mb-1">사용 자재</label>
+              <textarea id="firelogMaterials" rows="2" placeholder="교체·소모 자재명 및 수량 (예: 감지기 1개)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div>
+              <label for="firelogSpecialNotes" class="block text-[11px] font-bold text-slate-700 mb-1">특이사항 / 예정사항</label>
+              <textarea id="firelogSpecialNotes" rows="2" placeholder="특이사항, 주의사항 또는 익일 예정 업무" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+          </div>
+        </div>
+        <div id="firelogPrintSheet" class="hidden print-only"></div>
         <div id="detailPrintPhotosWrap" class="hidden pt-2 border-t border-slate-200">
           <p class="text-xs font-bold text-slate-800 mb-1.5">첨부 사진 증빙 (주의/이상 항목)</p>
           <div id="detailPrintPhotosGrid" class="print-photo-grid flex flex-wrap gap-2"></div>
@@ -889,8 +923,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v18_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v19_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -1172,6 +1206,46 @@
 
       // Exact 7 Digitized Paper Forms
       const DETAIL_FORMS = {
+        firelog: {
+          id: 'firelog',
+          title: '방재업무일지',
+          shortLabel: '방재업무일지',
+          linkedItems: [],
+          hasCategoryCol: true,
+          allowAddRow: true,
+          hasFirelogNotes: true,
+          isFirelog: true,
+          primaryColLabel: '점검사항',
+          approvalMiddleLabel: '안전관리자',
+          legendNote: '양호: ○ · 수리중: △ · 불량: × · 해당없음: -',
+          cols: [
+            { key: 'result', label: '결과', type: 'status' },
+            { key: 'measure', label: '메모/수치(선택)', type: 'text', placeholder: '압력/전압 등' }
+          ],
+          rows: [
+            { cat: '소화설비', name: '소화용펌프 및 판넬은 정상인가' },
+            { cat: '소화설비', name: 'SVP 수동조작함은 정상인가' },
+            { cat: '소화설비', name: '스프링클러헤드 부착상태는' },
+            { cat: '소화설비', name: 'A/V, P/V 기기 압력상태는', sub: '예: 1차 0.8 / 2차 0.6MPa', placeholderHint: '예: 1차 0.8 / 2차 0.6MPa' },
+            { cat: '경보설비', name: '수신반 AC,DC 전원상태는', sub: '예비전원(배터리) 전압·충전 상태 함께 확인' },
+            { cat: '경보설비', name: '회로,도통시험,이상신호 상태는' },
+            { cat: '경보설비', name: '수신반 각종 연동 스위치 정상여부', warnBadge: '임의 차단 금지' },
+            { cat: '경보설비', name: '각종 중계기의 이상은 없는가' },
+            { cat: '경보설비', name: '발신기,소화전 상태는' },
+            { cat: '경보설비', name: '감지기 상태는' },
+            { cat: '방송설비', name: '층별 스피커 부착,동작 상태는' },
+            { cat: '방송설비', name: 'AMP동작 및 계기 표시상태는' },
+            { cat: '피난설비', name: '층별 유도등 점등 상태는' },
+            { cat: '피난설비', name: '방화문 개,폐상태는' },
+            { cat: '피난설비', name: '비상계단 물건 적재여부' },
+            { cat: '피난설비', name: '완강기 비치 상태는' },
+            { cat: '기타설비', name: '비상콘센트 전원 상태' },
+            { cat: '기타설비', name: '지하층 무선통신설비 설치상태' },
+            { cat: '기타설비', name: '급배연설비 FAN,수동조작함상태' },
+            { cat: '기타설비', name: '연결송수구 상태는' },
+            { cat: '기타설비', name: '방화셔터 및 조작함 상태는' }
+          ]
+        },
         fan: {
           id: 'fan',
           title: '급 / 배기휀 점검표',
@@ -2591,7 +2665,7 @@
 
       function renderQuickFormButtons() {
         const dt = state.selectedDate || todayISO();
-        const mainOrder = ['fan', 'timer', 'watertank', 'restroom', 'pump', 'stair', 'ahu', 'generator', 'fuelcell', 'solar', 'ups'];
+        const mainOrder = ['firelog', 'fan', 'timer', 'watertank', 'restroom', 'pump', 'stair', 'ahu', 'generator', 'fuelcell', 'solar', 'ups'];
         const extraOrder = ['extinguisher', 'lighting', 'alarmvalve', 'firescreen', 'septic', 'hydrant', 'freeze', 'etc', 'heattrace', 'gasreg'];
 
         const mkBtn = (fid) => {
@@ -2897,6 +2971,120 @@
         return 'bg-white text-slate-400 border-slate-200 hover:bg-slate-50';
       }
 
+
+      const FIRELOG_CAT_BADGE = {
+        '소화설비': 'bg-rose-100 text-rose-800 border-rose-200',
+        '경보설비': 'bg-amber-100 text-amber-800 border-amber-200',
+        '방송설비': 'bg-sky-100 text-sky-800 border-sky-200',
+        '피난설비': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        '기타설비': 'bg-slate-200 text-slate-800 border-slate-300'
+      };
+
+      function getFirelogNotesObj(draft) {
+        if (!draft) return { workContent: '', materials: '', specialNotes: '' };
+        if (!draft.extraNotes || typeof draft.extraNotes !== 'object') {
+          draft.extraNotes = { workContent: '', materials: '', specialNotes: '' };
+        }
+        return draft.extraNotes;
+      }
+
+      function buildFirelogPrintHtml(dt, draft) {
+        const def = DETAIL_FORMS.firelog;
+        const dObj = dt ? new Date(dt + 'T00:00:00') : new Date();
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        const y = dObj.getFullYear(), m = dObj.getMonth() + 1, day = dObj.getDate(), wd = days[dObj.getDay()];
+        const worker = state.inspector || '(미입력)';
+        const notes = getFirelogNotesObj(draft);
+        const metas = getFormRowMetas(def, draft);
+        const grouped = {};
+        metas.forEach((meta, idx) => {
+          const cat = meta.cat || '기타설비';
+          if (!grouped[cat]) grouped[cat] = [];
+          const st = (draft.rows[idx] && draft.rows[idx].values && draft.rows[idx].values.result) || '○';
+          const meas = (draft.rows[idx] && draft.rows[idx].values && draft.rows[idx].values.measure) || '';
+          grouped[cat].push({ name: meta.name, result: st, measure: meas });
+        });
+        const renderCatRows = (catList) => {
+          let html = '';
+          catList.forEach((cat) => {
+            const list = grouped[cat] || [];
+            if (list.length === 0) return;
+            list.forEach((item, idx) => {
+              const txt = item.measure ? `${esc(item.name)} <span style="color:#475569;font-size:8.5px;">(${esc(item.measure)})</span>` : esc(item.name);
+              html += '<tr>';
+              if (idx === 0) html += `<td rowspan="${list.length}" class="fl-print-cat">${esc(cat)}</td>`;
+              html += `<td>${txt}</td>`;
+              html += `<td style="text-align:center;font-weight:700;width:38px;">${esc(item.result)}</td>`;
+              html += '</tr>';
+            });
+          });
+          return html;
+        };
+        const sigs = (state.signatures || {});
+        const sigCell = (role) => {
+          const d = sigs[role];
+          if (d && typeof d === 'string' && d.startsWith('data:image/')) {
+            return `<img src="${d}" alt="${esc(role)}" style="max-height:36px;max-width:68px;margin:0 auto;display:block;" />`;
+          }
+          return '';
+        };
+        const leaderSig = sigs['안전관리자'] ? sigCell('안전관리자') : sigCell('팀장');
+        const leftRows = renderCatRows(['소화설비', '방송설비', '피난설비']);
+        const rightRows = renderCatRows(['경보설비', '기타설비']);
+        return `
+          <div class="fl-print-page">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px;gap:12px;">
+              <div>
+                <h1 style="font-size:20px;font-weight:800;margin:0;letter-spacing:3px;">방재업무일지</h1>
+                <p style="font-size:11px;margin:6px 0 0 0;">${y}년 ${m}월 ${day}일 ${wd}요일 &nbsp;(근무자: <strong>${esc(worker)}</strong>)</p>
+              </div>
+              <table class="fl-print-table" style="width:240px;text-align:center;">
+                <tr>
+                  <th rowspan="2" style="width:26px;background:#f1f5f9;">결<br/>재</th>
+                  <th style="width:70px;background:#f1f5f9;">담당</th>
+                  <th style="width:74px;background:#f1f5f9;">안전관리자</th>
+                  <th style="width:70px;background:#f1f5f9;">소장</th>
+                </tr>
+                <tr>
+                  <td style="height:40px;">${sigCell('담당')}</td>
+                  <td style="height:40px;">${leaderSig}</td>
+                  <td style="height:40px;">${sigCell('소장')}</td>
+                </tr>
+              </table>
+            </div>
+            <table class="fl-print-table">
+              <tr>
+                <th colspan="6" style="background:#94a3b8;color:#0f172a;font-size:11px;padding:4px;">일일점검사항 (양호:○, 수리중:△, 불량:×, 해당없음:-)</th>
+              </tr>
+              <tr>
+                <th style="background:#e2e8f0;width:24px;">설비명</th>
+                <th style="background:#e2e8f0;">점검사항</th>
+                <th style="background:#e2e8f0;width:38px;">결과</th>
+                <th style="background:#e2e8f0;width:24px;">설비명</th>
+                <th style="background:#e2e8f0;">점검사항</th>
+                <th style="background:#e2e8f0;width:38px;">결과</th>
+              </tr>
+            </table>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;border-left:1px solid #1e293b;border-right:1px solid #1e293b;">
+              <table class="fl-print-table" style="border-top:none;">${leftRows}</table>
+              <table class="fl-print-table" style="border-top:none;">${rightRows}</table>
+            </div>
+            <table class="fl-print-table" style="margin-top:0;">
+              <tr>
+                <th style="width:28px;background:#f1f5f9;writing-mode:vertical-rl;letter-spacing:2px;height:95px;">작업내용</th>
+                <td colspan="3" style="vertical-align:top;padding:8px;white-space:pre-wrap;min-height:95px;">${esc(notes.workContent || '')}</td>
+              </tr>
+              <tr>
+                <th style="width:28px;background:#f1f5f9;writing-mode:vertical-rl;letter-spacing:2px;height:78px;">사용자재</th>
+                <td style="width:45%;vertical-align:top;padding:8px;white-space:pre-wrap;">${esc(notes.materials || '')}</td>
+                <th style="width:28px;background:#f1f5f9;writing-mode:vertical-rl;letter-spacing:1px;">특이·예정사항</th>
+                <td style="vertical-align:top;padding:8px;white-space:pre-wrap;">${esc(notes.specialNotes || '')}</td>
+              </tr>
+            </table>
+          </div>
+        `;
+      }
+
       function renderDetailFormTable() {
         const def = DETAIL_FORMS[activeDetailFormId];
         const dt = state.selectedDate || todayISO();
@@ -2904,6 +3092,27 @@
         els.printFormDate.textContent = dt;
         els.printFormWorker.textContent = state.inspector || '(미입력)';
         els.printFormExtra.textContent = def.hasStairSelector ? `계단: ${activeDetailDraft.stair}` : '';
+        const midLabel = document.getElementById('printSigLeaderLabel');
+        if (midLabel) midLabel.textContent = def.approvalMiddleLabel || '팀장';
+        const flWrap = document.getElementById('firelogNotesWrap');
+        if (flWrap) {
+          if (def.hasFirelogNotes) {
+            flWrap.classList.remove('hidden');
+            const notes = getFirelogNotesObj(activeDetailDraft);
+            const wEl = document.getElementById('firelogWorkContent');
+            const mEl = document.getElementById('firelogMaterials');
+            const sEl = document.getElementById('firelogSpecialNotes');
+            if (wEl) wEl.value = notes.workContent || '';
+            if (mEl) mEl.value = notes.materials || '';
+            if (sEl) sEl.value = notes.specialNotes || '';
+          } else {
+            flWrap.classList.add('hidden');
+          }
+        }
+        const flPrintEl = document.getElementById('firelogPrintSheet');
+        if (flPrintEl) {
+          flPrintEl.innerHTML = def.isFirelog ? buildFirelogPrintHtml(dt, activeDetailDraft) : '';
+        }
         renderSignaturesIntoPrint();
 
         const prevSnap = def.comparePrev ? getPreviousFormSnapshot(activeDetailFormId, dt) : null;
@@ -2973,10 +3182,13 @@
           if (def.hasFloorSummary && filterAbnormalFloorsOnly && rowSt !== '이상' && rowSt !== '주의') return;
 
           // 그룹 헤더 색상 구분 (옥상 vs 외곽 등)
-          if (def.hasCategoryCol && meta.cat && meta.cat !== lastCat && (def.id === 'drain')) {
+          if (def.hasCategoryCol && meta.cat && meta.cat !== lastCat && (def.id === 'drain' || def.isFirelog)) {
             lastCat = meta.cat;
-            const grpCls = meta.cat === '옥상' ? 'bg-indigo-100 text-indigo-900 border-indigo-200' : 'bg-teal-100 text-teal-900 border-teal-200';
-            tbody += `<tr class="no-print"><td colspan="${def.cols.length + 3}" class="px-3 py-1.5 border ${grpCls} text-xs font-bold">${esc(meta.cat)} 구역 (핵심 5개 항목)</td></tr>`;
+            const grpCls = def.isFirelog
+              ? (FIRELOG_CAT_BADGE[meta.cat] || 'bg-slate-100 text-slate-900 border-slate-200')
+              : (meta.cat === '옥상' ? 'bg-indigo-100 text-indigo-900 border-indigo-200' : 'bg-teal-100 text-teal-900 border-teal-200');
+            const grpLabel = def.isFirelog ? esc(meta.cat) : `${esc(meta.cat)} 구역 (핵심 5개 항목)`;
+            tbody += `<tr class="no-print"><td colspan="${def.cols.length + 3}" class="px-3 py-1.5 border ${grpCls} text-xs font-bold">${grpLabel}</td></tr>`;
           }
 
           const prevRow = (prevSnap && prevSnap.data && prevSnap.data.rows && prevSnap.data.rows[rIdx]) || null;
@@ -2986,16 +3198,19 @@
             : (rIdx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white');
           tbody += `<tr class="${rowBg}">`;
           if (def.hasCategoryCol) {
-            const catCls = meta.cat === '옥상' ? 'bg-indigo-50 text-indigo-800' : meta.cat === '외곽' ? 'bg-teal-50 text-teal-800' : 'text-slate-700';
+            const catCls = def.isFirelog
+              ? (FIRELOG_CAT_BADGE[meta.cat] || 'bg-slate-100 text-slate-700')
+              : (meta.cat === '옥상' ? 'bg-indigo-50 text-indigo-800' : meta.cat === '외곽' ? 'bg-teal-50 text-teal-800' : 'text-slate-700');
             tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-semibold whitespace-nowrap ${catCls}">${esc(meta.cat)}</td>`;
           }
-          if (def.allowAddRow) {
-            tbody += `<td class="p-1 border border-slate-200"><input type="text" data-df-rowname="${rIdx}" value="${esc(meta.name)}" class="print-input w-32 px-1.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" /></td>`;
+          if (def.allowAddRow && (!def.isFirelog || rIdx >= def.rows.length)) {
+            tbody += `<td class="p-1 border border-slate-200"><input type="text" data-df-rowname="${rIdx}" value="${esc(meta.name)}" class="print-input w-40 px-1.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="추가 점검 항목" /></td>`;
           } else if (def.hasFloorSummary) {
             tbody += `<td class="px-2 py-1.5 border border-slate-200 text-xs font-bold text-slate-900 whitespace-nowrap"><div class="flex items-center justify-between gap-1.5"><span>${esc(meta.name)}</span><button type="button" data-df-row-ok="${rIdx}" class="no-print px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200">○</button></div></td>`;
           } else {
+            const warnHtml = meta.warnBadge ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-300 align-middle">${esc(meta.warnBadge)}</span>` : '';
             const subHtml = meta.sub ? `<div class="text-[10px] font-normal text-slate-500 mt-0.5 leading-snug">${esc(meta.sub)}</div>` : '';
-            tbody += `<td class="px-2.5 py-1.5 border border-slate-200 text-xs font-semibold text-slate-900 text-left leading-snug ${def.hasCategoryCol ? 'min-w-[200px] sm:min-w-[280px]' : 'min-w-[155px] max-w-[240px] sm:max-w-none whitespace-normal break-words'}">${esc(meta.name)}${subHtml}</td>`;
+            tbody += `<td class="px-2.5 py-1.5 border border-slate-200 text-xs font-semibold text-slate-900 text-left leading-snug ${def.hasCategoryCol ? 'min-w-[200px] sm:min-w-[260px]' : 'min-w-[155px] max-w-[240px] sm:max-w-none whitespace-normal break-words'}">${esc(meta.name)}${warnHtml}${subHtml}</td>`;
           }
           def.cols.forEach((col) => {
             const val = rowState.values[col.key] || '';
@@ -3301,6 +3516,23 @@
               });
             }
           });
+          if (def.hasFirelogNotes && saved.extraNotes && typeof saved.extraNotes === 'object') {
+            const en = saved.extraNotes;
+            [['작업 내용', en.workContent], ['사용 자재', en.materials], ['특이·예정사항', en.specialNotes]].forEach(([lbl, val]) => {
+              const txt = String(val || '').trim();
+              if (!txt) return;
+              detailRows.push({
+                formName,
+                rowName: lbl,
+                location: '',
+                results: txt,
+                note: '',
+                status: '정상',
+                photoCount: 0,
+                photoKeys: []
+              });
+            });
+          }
         });
 
         return { detailRows, photos };
@@ -3340,6 +3572,15 @@
         const dayExtras = getDayUnmatchedTasks(getSelectedDayNum());
         if (dayExtras.length > 0 && state.viewMode === 'scheduled') {
           lines.push('', `[당일 기타 일정 참고] ${dayExtras.join(', ')}`);
+        }
+        const flSaved = getSavedDetailForm(state.selectedDate || todayISO(), 'firelog');
+        if (flSaved) {
+          const flInfo = analyzeDetailForm('firelog', flSaved);
+          const flNotes = getFirelogNotesObj(flSaved);
+          lines.push('', `[방재업무일지] 상태: ${flInfo.status || '정상'} (${flInfo.filledCount}항목 점검)`);
+          if ((flNotes.workContent || '').trim()) lines.push(`- 작업 내용: ${flNotes.workContent.trim()}`);
+          if ((flNotes.materials || '').trim()) lines.push(`- 사용 자재: ${flNotes.materials.trim()}`);
+          if ((flNotes.specialNotes || '').trim()) lines.push(`- 특이·예정사항: ${flNotes.specialNotes.trim()}`);
         }
         if (nextMemo) lines.push('', `[다음 근무자 전달] ${nextMemo}`);
         return lines.join('\n');
@@ -3757,9 +3998,32 @@
         showToast(`${activeSigRole} 전자 서명이 저장되었습니다.`);
       });
 
+      [['firelogWorkContent', 'workContent'], ['firelogMaterials', 'materials'], ['firelogSpecialNotes', 'specialNotes']].forEach(([elId, key]) => {
+        const ta = document.getElementById(elId);
+        if (!ta) return;
+        ta.addEventListener('input', () => {
+          if (activeDetailFormId !== 'firelog' || !activeDetailDraft) return;
+          const notes = getFirelogNotesObj(activeDetailDraft);
+          notes[key] = ta.value;
+          const dtNow = state.selectedDate || todayISO();
+          if (!state.detailForms) state.detailForms = {};
+          if (!state.detailForms[dtNow]) state.detailForms[dtNow] = {};
+          state.detailForms[dtNow].firelog = cloneObj(activeDetailDraft);
+          saveState();
+        });
+      });
+
       els.btnDetailPrint.addEventListener('click', () => {
         renderSignaturesIntoPrint();
+        const printArea = document.getElementById('printArea');
+        const isFl = activeDetailFormId === 'firelog';
+        if (printArea) printArea.classList.toggle('printing-firelog', isFl);
+        if (isFl) {
+          const flPrintEl = document.getElementById('firelogPrintSheet');
+          if (flPrintEl) flPrintEl.innerHTML = buildFirelogPrintHtml(state.selectedDate || todayISO(), activeDetailDraft);
+        }
         window.print();
+        setTimeout(() => { if (printArea) printArea.classList.remove('printing-firelog'); }, 500);
       });
 
       els.btnDetailExportXlsx.addEventListener('click', () => {
