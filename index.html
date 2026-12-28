@@ -298,6 +298,18 @@
         <div id="handoverPanelList" class="divide-y divide-slate-100"></div>
       </div>
 
+      <!-- Next-Month Plan Missing Alert Banner (v20) -->
+      <div id="nextMonthPlanAlertBanner" class="hidden rounded-2xl border border-blue-200 bg-blue-50/90 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex items-start sm:items-center gap-2 text-xs sm:text-sm text-blue-950">
+          <i data-lucide="calendar-plus" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0"></i>
+          <span id="nextMonthPlanAlertText" class="font-semibold"></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnBannerGoUploadNext" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition">미리 등록하기</button>
+          <button id="btnBannerCopyPrevToNext" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-100 text-blue-700 border border-blue-200 transition">전월 일정 복사</button>
+        </div>
+      </div>
+
       <!-- Summary Bar & View Mode Toggle -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -383,13 +395,55 @@
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">월간 점검 계획표 업로드</h2>
-            <p class="text-xs text-slate-500 mt-0.5">엑셀/CSV 계획표를 올리면 해당 날짜에 예정된 항목만 자동으로 필터링됩니다.</p>
+            <h2 class="text-base font-bold text-slate-900">월간 점검 계획표 업로드 · 익월 사전 예약</h2>
+            <p class="text-xs text-slate-500 mt-0.5">다음 달 계획표를 말일 전에 미리 등록해 두면 익월 1일부터 별도 조작 없이 자동 전환됩니다.</p>
           </div>
-          <button id="btnDownloadPlanTemplate" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span>계획표 양식(.xlsx) 다운로드</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDownloadPlanTemplate" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>양식(.xlsx)</span>
+            </button>
+            <button id="btnExportPlansJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+              <span>JSON 내보내기</span>
+            </button>
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>JSON 불러오기</span>
+              <input id="inputPlansJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Target Month Selector (v20) -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="planTargetMonthSelect" class="text-xs font-bold text-slate-800 shrink-0">등록 대상 월:</label>
+            <select id="planTargetMonthSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <input id="planTargetMonthInput" type="month" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span id="planTargetMonthStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnCopyPrevMonthPlan" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>전월 계획표 복사</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pending Upload Confirmation Card (v20) -->
+        <div id="planUploadConfirmCard" class="hidden rounded-xl border-2 border-indigo-300 bg-indigo-50/70 p-3.5 space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p id="planUploadConfirmTitle" class="text-xs sm:text-sm font-bold text-indigo-950"></p>
+              <p id="planUploadConfirmSub" class="text-[11px] text-indigo-800 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnConfirmSaveUploadedPlan" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">해당 월에 저장</button>
+              <button id="btnCancelUploadedPlan" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition">취소</button>
+            </div>
+          </div>
+          <p id="planUploadOverwriteWarn" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-200 rounded-lg px-2.5 py-1.5"></p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -419,6 +473,18 @@
           </div>
         </div>
         <div id="planParseNotice" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 space-y-1"></div>
+      </div>
+
+      <!-- Registered Monthly Plans List Card (v20) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">등록된 월별 계획표 현황</h3>
+            <p class="text-[11px] text-slate-500">날짜 선택기를 해당 월로 이동하면 예약된 계획표가 별도 조작 없이 자동 적용됩니다.</p>
+          </div>
+          <span id="monthlyPlansCountBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0"></span>
+        </div>
+        <div id="monthlyPlansList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
       </div>
 
       <div id="planImageWrapper" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
@@ -872,6 +938,7 @@
       const DEFAULT_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby5433sDq78RErdcvqAzWmJj0syFMc5UoLh682Kb9sn39FG9reFVEi71zIadhrQ7cI/exec';
 
       // [기본 내장] 2026년 12월 업무일정표 (image_32f7b1.png 전수 반영: 20일, 27개 표준 매핑 + 기타 일정 18일)
+      const DEFAULT_PLAN_MONTH = '2026-12';
       const DEFAULT_PLAN_VERSION = '2026-12-v14';
       const DEFAULT_PLAN_NAME = '2026년 12월 업무일정표 (기본 내장)';
       const DEFAULT_MONTHLY_PLAN = {
@@ -923,8 +990,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v19_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v20_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -2031,6 +2098,17 @@
           detailForms: {}, // { 'YYYY-MM-DD': { formId: { stair?, customRows?, rows: [{ values:{}, note:'', photos:[] }], savedAt } } }
           signatures: { '담당': '', '팀장': '', '소장': '' },
           planVersion: DEFAULT_PLAN_VERSION,
+          monthlyPlansByMonth: {
+            [DEFAULT_PLAN_MONTH]: {
+              plan: cloneObj(DEFAULT_MONTHLY_PLAN),
+              unmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+              memo: cloneObj(DEFAULT_PLAN_MEMO),
+              fileName: DEFAULT_PLAN_NAME,
+              version: DEFAULT_PLAN_VERSION,
+              uploadedAt: '',
+              source: 'default'
+            }
+          },
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
           planMemo: cloneObj(DEFAULT_PLAN_MEMO),
@@ -2056,6 +2134,17 @@
           detailForms: {},
           signatures: { '담당': '', '팀장': '', '소장': '' },
           planVersion: DEFAULT_PLAN_VERSION,
+          monthlyPlansByMonth: {
+            [DEFAULT_PLAN_MONTH]: {
+              plan: cloneObj(DEFAULT_MONTHLY_PLAN),
+              unmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+              memo: cloneObj(DEFAULT_PLAN_MEMO),
+              fileName: DEFAULT_PLAN_NAME,
+              version: DEFAULT_PLAN_VERSION,
+              uploadedAt: '',
+              source: 'default'
+            }
+          },
           monthlyPlan: cloneObj(DEFAULT_MONTHLY_PLAN),
           planUnmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
           planMemo: cloneObj(DEFAULT_PLAN_MEMO),
@@ -2083,6 +2172,105 @@
         };
       }
 
+      // ---- Multi-Month Plan Helpers (v20) ----
+      function getMonthKeyFromDate(dateStr) {
+        const s = String(dateStr || '');
+        const m = s.match(/^(\d{4})-(\d{2})/);
+        if (m) return `${m[1]}-${m[2]}`;
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function getSelectedMonthKey() {
+        return getMonthKeyFromDate(state.selectedDate || todayISO());
+      }
+      function shiftMonthKey(ym, delta) {
+        const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+        if (!m) return getMonthKeyFromDate(todayISO());
+        let y = parseInt(m[1], 10);
+        let mo = parseInt(m[2], 10) + delta;
+        while (mo > 12) { mo -= 12; y++; }
+        while (mo < 1) { mo += 12; y--; }
+        return `${y}-${String(mo).padStart(2, '0')}`;
+      }
+      function getNextMonthKey(ym) { return shiftMonthKey(ym, 1); }
+      function getPrevMonthKey(ym) { return shiftMonthKey(ym, -1); }
+      function getDaysInMonth(ym) {
+        const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+        if (!m) return 31;
+        return new Date(parseInt(m[1], 10), parseInt(m[2], 10), 0).getDate();
+      }
+      function isNearMonthEnd(dateStr, daysBefore) {
+        const dStr = String(dateStr || todayISO());
+        const m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return false;
+        const ym = `${m[1]}-${m[2]}`;
+        const day = parseInt(m[3], 10);
+        const dim = getDaysInMonth(ym);
+        return (dim - day) <= (typeof daysBefore === 'number' ? daysBefore : 5);
+      }
+      function extractMonthKeyFromText(text) {
+        const s = String(text || '');
+        if (!s) return '';
+        let m = s.match(/(20\d{2})\s*년\s*(0?[1-9]|1[0-2])\s*월/);
+        if (m) return `${m[1]}-${String(parseInt(m[2], 10)).padStart(2, '0')}`;
+        m = s.match(/(20\d{2})[\-._/](0?[1-9]|1[0-2])(?![0-9])/);
+        if (m) return `${m[1]}-${String(parseInt(m[2], 10)).padStart(2, '0')}`;
+        m = s.match(/(20\d{2})(0[1-9]|1[0-2])(?![0-9])/);
+        if (m) return `${m[1]}-${m[2]}`;
+        return '';
+      }
+      function detectPlanMonthFromFilenameAndWorkbook(fileName, wb) {
+        const fromFile = extractMonthKeyFromText(fileName);
+        if (fromFile) return fromFile;
+        if (wb && Array.isArray(wb.SheetNames)) {
+          for (let i = 0; i < wb.SheetNames.length; i++) {
+            const sn = wb.SheetNames[i];
+            const fromSheetName = extractMonthKeyFromText(sn);
+            if (fromSheetName) return fromSheetName;
+            if (window.XLSX && wb.Sheets && wb.Sheets[sn]) {
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }).slice(0, 10);
+              const joined = rows.map((r) => r.join(' ')).join(' ');
+              const fromCells = extractMonthKeyFromText(joined);
+              if (fromCells) return fromCells;
+            }
+          }
+        }
+        return '';
+      }
+      function getMonthPlanEntry(ym) {
+        const key = ym || getSelectedMonthKey();
+        if (!state.monthlyPlansByMonth || typeof state.monthlyPlansByMonth !== 'object') return null;
+        return state.monthlyPlansByMonth[key] || null;
+      }
+      function syncActivePlanFieldsForSelectedDate() {
+        const ym = getSelectedMonthKey();
+        const entry = getMonthPlanEntry(ym);
+        if (entry && entry.plan) {
+          state.monthlyPlan = entry.plan;
+          state.planUnmatched = entry.unmatched || {};
+          state.planMemo = Array.isArray(entry.memo) ? entry.memo : [];
+          state.planSourceName = entry.fileName || `${ym} 계획표`;
+          state.planVersion = entry.version || '';
+        } else {
+          state.monthlyPlan = {};
+          state.planUnmatched = {};
+          state.planMemo = [];
+          state.planSourceName = '';
+          state.planVersion = '';
+        }
+      }
+      function formatMonthLabel(ym) {
+        const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+        return m ? `${m[1]}년 ${parseInt(m[2], 10)}월 (${ym})` : String(ym || '');
+      }
+      function countPlanStats(entry) {
+        if (!entry || !entry.plan) return { days: 0, total: 0, extraDays: 0 };
+        const daysKeys = Object.keys(entry.plan).filter((k) => Array.isArray(entry.plan[k]) && entry.plan[k].length > 0);
+        const total = daysKeys.reduce((acc, k) => acc + entry.plan[k].length, 0);
+        const extraDays = Object.keys(entry.unmatched || {}).filter((k) => Array.isArray(entry.unmatched[k]) && entry.unmatched[k].length > 0).length;
+        return { days: daysKeys.length, total, extraDays };
+      }
+
       function isDefaultPlanSource(name) {
         if (!name) return true;
         return String(name).includes('기본 내장');
@@ -2096,16 +2284,62 @@
         p.handovers = Array.isArray(p.handovers) ? p.handovers : [];
         p.records = Array.isArray(p.records) ? p.records : [];
 
-        // 기본 내장 일정표를 사용 중이거나 구버전 마이그레이션 시 최신 2026-12-v11 일정표로 안전 갱신
-        const shouldRefreshDefault = !p.monthlyPlan || (isDefaultPlanSource(p.planSourceName) && (fromLegacy || p.planVersion !== DEFAULT_PLAN_VERSION));
-        if (shouldRefreshDefault) {
-          p.planVersion = DEFAULT_PLAN_VERSION;
-          p.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
-          p.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
-          p.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
-          p.planSourceName = DEFAULT_PLAN_NAME;
-        } else if (!Array.isArray(p.planMemo)) {
-          p.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
+        // v20: 월별 멀티 계획표 저장소(monthlyPlansByMonth) 안전 초기화 및 v19 이하 마이그레이션
+        if (!p.monthlyPlansByMonth || typeof p.monthlyPlansByMonth !== 'object') {
+          p.monthlyPlansByMonth = {};
+        }
+        const existingMonthKeys = Object.keys(p.monthlyPlansByMonth).filter((k) => /^\d{4}-\d{2}$/.test(k));
+        if (existingMonthKeys.length === 0 && p.monthlyPlan && typeof p.monthlyPlan === 'object') {
+          const detectedLegacyMonth = extractMonthKeyFromText(p.planSourceName) || DEFAULT_PLAN_MONTH;
+          const isDef = isDefaultPlanSource(p.planSourceName);
+          if (isDef && (fromLegacy || p.planVersion !== DEFAULT_PLAN_VERSION)) {
+            p.monthlyPlansByMonth[DEFAULT_PLAN_MONTH] = {
+              plan: cloneObj(DEFAULT_MONTHLY_PLAN),
+              unmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+              memo: cloneObj(DEFAULT_PLAN_MEMO),
+              fileName: DEFAULT_PLAN_NAME,
+              version: DEFAULT_PLAN_VERSION,
+              uploadedAt: '',
+              source: 'default'
+            };
+          } else {
+            p.monthlyPlansByMonth[detectedLegacyMonth] = {
+              plan: cloneObj(p.monthlyPlan),
+              unmatched: cloneObj(p.planUnmatched || {}),
+              memo: Array.isArray(p.planMemo) ? cloneObj(p.planMemo) : cloneObj(DEFAULT_PLAN_MEMO),
+              fileName: p.planSourceName || `${detectedLegacyMonth} 계획표 (이관됨)`,
+              version: p.planVersion || `${detectedLegacyMonth}-migrated`,
+              uploadedAt: '',
+              source: isDef ? 'default' : 'migrated'
+            };
+          }
+        }
+        if (!p.monthlyPlansByMonth[DEFAULT_PLAN_MONTH]) {
+          p.monthlyPlansByMonth[DEFAULT_PLAN_MONTH] = {
+            plan: cloneObj(DEFAULT_MONTHLY_PLAN),
+            unmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+            memo: cloneObj(DEFAULT_PLAN_MEMO),
+            fileName: DEFAULT_PLAN_NAME,
+            version: DEFAULT_PLAN_VERSION,
+            uploadedAt: '',
+            source: 'default'
+          };
+        }
+        // 현재 선택된 날짜의 월 계획표를 하위 호환 필드(monthlyPlan 등)와 즉시 동기화
+        const activeYm = getMonthKeyFromDate(p.selectedDate || todayISO());
+        const activeEntry = p.monthlyPlansByMonth[activeYm];
+        if (activeEntry && activeEntry.plan) {
+          p.monthlyPlan = cloneObj(activeEntry.plan);
+          p.planUnmatched = cloneObj(activeEntry.unmatched || {});
+          p.planMemo = Array.isArray(activeEntry.memo) ? cloneObj(activeEntry.memo) : [];
+          p.planSourceName = activeEntry.fileName || `${activeYm} 계획표`;
+          p.planVersion = activeEntry.version || '';
+        } else {
+          p.monthlyPlan = {};
+          p.planUnmatched = {};
+          p.planMemo = [];
+          p.planSourceName = '';
+          p.planVersion = '';
         }
         return p;
       }
@@ -2248,6 +2482,24 @@
         inputPlanImage: document.getElementById('inputPlanImage'),
         btnDownloadPlanTemplate: document.getElementById('btnDownloadPlanTemplate'),
         planSummaryStatus: document.getElementById('planSummaryStatus'),
+        nextMonthPlanAlertBanner: document.getElementById('nextMonthPlanAlertBanner'),
+        nextMonthPlanAlertText: document.getElementById('nextMonthPlanAlertText'),
+        btnBannerGoUploadNext: document.getElementById('btnBannerGoUploadNext'),
+        btnBannerCopyPrevToNext: document.getElementById('btnBannerCopyPrevToNext'),
+        planTargetMonthSelect: document.getElementById('planTargetMonthSelect'),
+        planTargetMonthInput: document.getElementById('planTargetMonthInput'),
+        planTargetMonthStatusBadge: document.getElementById('planTargetMonthStatusBadge'),
+        btnCopyPrevMonthPlan: document.getElementById('btnCopyPrevMonthPlan'),
+        btnExportPlansJson: document.getElementById('btnExportPlansJson'),
+        inputPlansJson: document.getElementById('inputPlansJson'),
+        planUploadConfirmCard: document.getElementById('planUploadConfirmCard'),
+        planUploadConfirmTitle: document.getElementById('planUploadConfirmTitle'),
+        planUploadConfirmSub: document.getElementById('planUploadConfirmSub'),
+        btnConfirmSaveUploadedPlan: document.getElementById('btnConfirmSaveUploadedPlan'),
+        btnCancelUploadedPlan: document.getElementById('btnCancelUploadedPlan'),
+        planUploadOverwriteWarn: document.getElementById('planUploadOverwriteWarn'),
+        monthlyPlansCountBadge: document.getElementById('monthlyPlansCountBadge'),
+        monthlyPlansList: document.getElementById('monthlyPlansList'),
         planParseNotice: document.getElementById('planParseNotice'),
         btnRestoreDefaultPlan: document.getElementById('btnRestoreDefaultPlan'),
         btnClearPlan: document.getElementById('btnClearPlan'),
@@ -2776,14 +3028,31 @@
         els.btnModeScheduled.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.viewMode === 'scheduled' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
         els.btnModeAll.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.viewMode === 'all' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
 
+        const curYm = getSelectedMonthKey();
         if (state.viewMode === 'scheduled' && planActive) {
           const extra = getDayUnmatchedTasks(day);
           const extraTxt = extra.length ? ` · 당일 기타 일정: ${extra.join(', ')}` : '';
-          els.scheduleInfoText.textContent = `${day}일 예정 항목 ${displayed.length}개 표시 중 (${state.planSourceName || '월간 계획표'})${extraTxt}`;
+          els.scheduleInfoText.textContent = `[${curYm}] ${day}일 예정 항목 ${displayed.length}개 표시 중 (${state.planSourceName || '월간 계획표'})${extraTxt}`;
         } else if (planActive) {
-          els.scheduleInfoText.textContent = `전체 17개 항목 표시 중 (${day}일 예정: ${(state.monthlyPlan[day] || []).length}개)`;
+          els.scheduleInfoText.textContent = `[${curYm}] 전체 17개 항목 표시 중 (${day}일 예정: ${(state.monthlyPlan[day] || []).length}개)`;
         } else {
-          els.scheduleInfoText.textContent = '월간 계획표 미등록 — 전체 17개 항목 표시 중';
+          els.scheduleInfoText.textContent = `[${curYm}] 계획표 미등록 — 전체 17개 항목 표시 중`;
+        }
+
+        // 익월 계획표 미등록 사전 경고 배너 (말일 5일 전 이내 & 익월 미등록 시)
+        if (els.nextMonthPlanAlertBanner) {
+          const refDate = isNearMonthEnd(state.selectedDate || todayISO(), 5) ? (state.selectedDate || todayISO()) : (isNearMonthEnd(todayISO(), 5) ? todayISO() : '');
+          const refYm = refDate ? getMonthKeyFromDate(refDate) : '';
+          const nextYm = refYm ? getNextMonthKey(refYm) : '';
+          const nextExists = nextYm && state.monthlyPlansByMonth && state.monthlyPlansByMonth[nextYm] && countPlanStats(state.monthlyPlansByMonth[nextYm]).days > 0;
+          if (refDate && !nextExists) {
+            els.nextMonthPlanAlertBanner.classList.remove('hidden');
+            els.nextMonthPlanAlertText.textContent = `${nextYm} 계획표가 아직 등록되지 않았습니다 · 미리 업로드하거나 전월(${refYm}) 일정을 복사해 두세요.`;
+            els.nextMonthPlanAlertBanner.setAttribute('data-next-ym', nextYm);
+            els.nextMonthPlanAlertBanner.setAttribute('data-prev-ym', refYm);
+          } else {
+            els.nextMonthPlanAlertBanner.classList.add('hidden');
+          }
         }
 
         let normal = 0, caution = 0, issue = 0;
@@ -3302,17 +3571,117 @@
         activeDetailDraft = null;
       }
 
-      // ---- Plan Tab & Records Tab ----
-      function renderPlanTab() {
-        const scheduledDayKeys = Object.keys(state.monthlyPlan || {}).filter((k) => (state.monthlyPlan[k] || []).length > 0);
-        const scheduledDays = scheduledDayKeys.length;
-        const totalMappedCount = scheduledDayKeys.reduce((acc, k) => acc + (state.monthlyPlan[k] || []).length, 0);
-        els.planSummaryStatus.textContent = scheduledDays > 0
-          ? `현재 적용됨: ${state.planSourceName || '사용자 지정 계획표'} — 총 ${scheduledDays}일, ${totalMappedCount}개 점검 매핑됨`
-          : '등록된 월간 계획표가 없습니다.';
+      // ---- Plan Tab & Records Tab (v20 Multi-Month) ----
+      let planTargetMonth = getSelectedMonthKey();
+      let pendingUploadedPlan = null; // { fileName, plan, unmatched, formatUsed, detectedMonth }
 
-        const dayUnmatched = getDayUnmatchedTasks(mapperDay);
-        const memoLines = Array.isArray(state.planMemo) ? state.planMemo : DEFAULT_PLAN_MEMO;
+      function populatePlanTargetMonthSelect() {
+        if (!els.planTargetMonthSelect) return;
+        const baseYm = getMonthKeyFromDate(todayISO());
+        const monthsSet = new Set();
+        for (let d = -2; d <= 12; d++) monthsSet.add(shiftMonthKey(baseYm, d));
+        Object.keys(state.monthlyPlansByMonth || {}).forEach((k) => { if (/^\d{4}-\d{2}$/.test(k)) monthsSet.add(k); });
+        if (planTargetMonth) monthsSet.add(planTargetMonth);
+        const sorted = Array.from(monthsSet).sort();
+        els.planTargetMonthSelect.innerHTML = sorted.map((ym) => {
+          const entry = state.monthlyPlansByMonth && state.monthlyPlansByMonth[ym];
+          const mark = entry ? ' (등록됨)' : ' (미등록)';
+          return `<option value="${ym}">${formatMonthLabel(ym)}${mark}</option>`;
+        }).join('');
+        els.planTargetMonthSelect.value = planTargetMonth;
+        if (els.planTargetMonthInput) els.planTargetMonthInput.value = planTargetMonth;
+      }
+
+      function renderMonthlyPlansList() {
+        if (!els.monthlyPlansList) return;
+        const todayYm = getMonthKeyFromDate(todayISO());
+        const keys = Object.keys(state.monthlyPlansByMonth || {}).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort();
+        if (els.monthlyPlansCountBadge) els.monthlyPlansCountBadge.textContent = `총 ${keys.length}개 월 등록`;
+        if (keys.length === 0) {
+          els.monthlyPlansList.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-5 border border-dashed border-slate-200 rounded-xl">등록된 월별 계획표가 없습니다.</div>`;
+          return;
+        }
+        els.monthlyPlansList.innerHTML = keys.map((ym) => {
+          const entry = state.monthlyPlansByMonth[ym];
+          const st = countPlanStats(entry);
+          let badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">지난 달</span>';
+          let cardCls = 'border-slate-200 bg-slate-50/50';
+          if (ym === todayYm) {
+            badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">현재 적용중(이번 달)</span>';
+            cardCls = 'border-emerald-200 bg-emerald-50/30';
+          } else if (ym > todayYm) {
+            badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">예약됨(익월 이후)</span>';
+            cardCls = 'border-blue-200 bg-blue-50/30';
+          }
+          const isSelected = ym === getSelectedMonthKey();
+          return `
+            <div class="rounded-xl border ${cardCls} p-3 flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold text-slate-900">${ym}</span>
+                  ${badge}
+                  ${isSelected ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-white">선택됨</span>' : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-plan-preview="${ym}" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 transition">미리보기</button>
+                  <button type="button" data-plan-delete="${ym}" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition">삭제</button>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-600 space-y-0.5">
+                <p class="font-semibold text-slate-800 truncate">${esc(entry.fileName || '사용자 지정 계획표')}</p>
+                <p>${st.days}일 · 표준 항목 ${st.total}건${st.extraDays ? ` · 기타 ${st.extraDays}일` : ''}${entry.uploadedAt ? ` · 등록 ${esc(entry.uploadedAt)}` : ''}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPendingUploadCard() {
+        if (!els.planUploadConfirmCard) return;
+        if (!pendingUploadedPlan) {
+          els.planUploadConfirmCard.classList.add('hidden');
+          return;
+        }
+        const st = countPlanStats(pendingUploadedPlan);
+        els.planUploadConfirmCard.classList.remove('hidden');
+        els.planUploadConfirmTitle.textContent = `업로드 확인: "${pendingUploadedPlan.fileName}" → ${planTargetMonth} 등록 예정`;
+        els.planUploadConfirmSub.textContent = `인식된 일정: 총 ${st.days}일, ${st.total}개 점검 (${pendingUploadedPlan.formatUsed || '자동 인식'})${pendingUploadedPlan.detectedMonth ? ` · 파일/시트 자동 감지 월: ${pendingUploadedPlan.detectedMonth}` : ' · 대상 월을 확인/선택 후 저장하세요'}`;
+        const existing = state.monthlyPlansByMonth && state.monthlyPlansByMonth[planTargetMonth];
+        if (existing) {
+          els.planUploadOverwriteWarn.classList.remove('hidden');
+          els.planUploadOverwriteWarn.textContent = `주의: ${planTargetMonth}에 이미 "${existing.fileName || '기존 계획표'}"가 등록되어 있습니다. 저장하면 새 계획표로 교체됩니다.`;
+        } else {
+          els.planUploadOverwriteWarn.classList.add('hidden');
+        }
+      }
+
+      function renderPlanTab() {
+        populatePlanTargetMonthSelect();
+        const targetEntry = getMonthPlanEntry(planTargetMonth);
+        const targetPlan = (targetEntry && targetEntry.plan) ? targetEntry.plan : {};
+        const scheduledDayKeys = Object.keys(targetPlan).filter((k) => (targetPlan[k] || []).length > 0);
+        const scheduledDays = scheduledDayKeys.length;
+        const totalMappedCount = scheduledDayKeys.reduce((acc, k) => acc + (targetPlan[k] || []).length, 0);
+
+        if (els.planTargetMonthStatusBadge) {
+          if (scheduledDays > 0) {
+            els.planTargetMonthStatusBadge.textContent = '등록됨';
+            els.planTargetMonthStatusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700';
+          } else {
+            els.planTargetMonthStatusBadge.textContent = '미등록';
+            els.planTargetMonthStatusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+          }
+        }
+
+        els.planSummaryStatus.textContent = scheduledDays > 0
+          ? `[${planTargetMonth}] 적용됨: ${targetEntry.fileName || '사용자 지정 계획표'} — 총 ${scheduledDays}일, ${totalMappedCount}개 점검 매핑됨`
+          : `[${planTargetMonth}] 등록된 계획표가 없습니다. 엑셀을 올리거나 '전월 계획표 복사'를 사용하세요.`;
+
+        renderPendingUploadCard();
+        renderMonthlyPlansList();
+
+        const dayUnmatched = (targetEntry && targetEntry.unmatched && Array.isArray(targetEntry.unmatched[mapperDay])) ? targetEntry.unmatched[mapperDay] : [];
+        const memoLines = (targetEntry && Array.isArray(targetEntry.memo)) ? targetEntry.memo : [];
         const noticeParts = [];
         if (dayUnmatched.length > 0) {
           noticeParts.push(`<p class="font-bold">선택한 ${mapperDay}일의 기타 일정 (오늘 예정 화면에 '13. 기타 점검' 카드로 자동 포함):</p><p>${dayUnmatched.map((t) => esc(t)).join(' · ')}</p>`);
@@ -3342,7 +3711,7 @@
         }
         els.mapperDaySelect.value = String(mapperDay);
 
-        const dayIds = (state.monthlyPlan && state.monthlyPlan[mapperDay]) || [];
+        const dayIds = (targetPlan && targetPlan[mapperDay]) || [];
         els.mapperCheckboxes.innerHTML = ITEMS.map((it) => {
           const checked = dayIds.includes(it.id);
           return `
@@ -3634,6 +4003,8 @@
 
       els.inputDate.addEventListener('change', (e) => {
         state.selectedDate = e.target.value || todayISO();
+        syncActivePlanFieldsForSelectedDate();
+        planTargetMonth = getSelectedMonthKey();
         mapperDay = getSelectedDayNum();
         saveState();
         renderAll();
@@ -4548,14 +4919,23 @@
               els.planParseNotice.innerHTML = `<p class="font-bold text-rose-700">업로드 실패: "${esc(file.name)}"에서 매칭되는 일정이 발견되지 않았습니다.</p>`;
               return;
             }
-            state.monthlyPlan = plan;
-            state.planUnmatched = unmatched;
-            state.planSourceName = `${file.name} (${formatUsed})`;
-            state.viewMode = 'scheduled';
-            mapperDay = getSelectedDayNum();
-            saveState();
-            renderAll();
-            showToast(`${file.name} 적용 완료: 총 ${dayCount}일, ${totalMapped}개 점검 매핑됨`);
+            const detectedMonth = detectPlanMonthFromFilenameAndWorkbook(file.name, wb);
+            if (detectedMonth) {
+              planTargetMonth = detectedMonth;
+            }
+            pendingUploadedPlan = {
+              fileName: file.name,
+              plan,
+              unmatched,
+              formatUsed,
+              detectedMonth
+            };
+            renderPlanTab();
+            if (detectedMonth) {
+              showToast(`대상 월 ${detectedMonth} 자동 감지됨 — 확인 후 [해당 월에 저장]을 눌러주세요.`, 'info');
+            } else {
+              showToast(`일정 ${dayCount}일 인식 완료 — 등록 대상 월을 선택 후 [해당 월에 저장]을 눌러주세요.`, 'info');
+            }
           } catch (err) {
             showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
           }
@@ -4573,25 +4953,226 @@
         e.target.value = '';
       });
       els.btnRemovePlanImage.addEventListener('click', () => { state.planImageDataUrl = ''; saveState(); renderPlanTab(); });
-      els.btnRestoreDefaultPlan.addEventListener('click', () => {
-        state.planVersion = DEFAULT_PLAN_VERSION;
-        state.monthlyPlan = cloneObj(DEFAULT_MONTHLY_PLAN);
-        state.planUnmatched = cloneObj(DEFAULT_PLAN_UNMATCHED);
-        state.planMemo = cloneObj(DEFAULT_PLAN_MEMO);
-        state.planSourceName = DEFAULT_PLAN_NAME;
-        state.viewMode = 'scheduled';
+      function ensureTargetMonthEntry(ym) {
+        if (!state.monthlyPlansByMonth) state.monthlyPlansByMonth = {};
+        if (!state.monthlyPlansByMonth[ym]) {
+          state.monthlyPlansByMonth[ym] = {
+            plan: {},
+            unmatched: {},
+            memo: [],
+            fileName: `${ym} 직접 설정 계획표`,
+            version: `${ym}-manual`,
+            uploadedAt: `${todayISO()} ${nowTimeStr()}`,
+            source: 'manual'
+          };
+        }
+        return state.monthlyPlansByMonth[ym];
+      }
+
+      if (els.planTargetMonthSelect) {
+        els.planTargetMonthSelect.addEventListener('change', (e) => {
+          planTargetMonth = e.target.value;
+          renderPlanTab();
+        });
+      }
+      if (els.planTargetMonthInput) {
+        els.planTargetMonthInput.addEventListener('change', (e) => {
+          if (/^\d{4}-\d{2}$/.test(e.target.value)) {
+            planTargetMonth = e.target.value;
+            renderPlanTab();
+          }
+        });
+      }
+      if (els.btnConfirmSaveUploadedPlan) {
+        els.btnConfirmSaveUploadedPlan.addEventListener('click', () => {
+          if (!pendingUploadedPlan) return;
+          const ym = planTargetMonth || getSelectedMonthKey();
+          if (!state.monthlyPlansByMonth) state.monthlyPlansByMonth = {};
+          state.monthlyPlansByMonth[ym] = {
+            plan: pendingUploadedPlan.plan,
+            unmatched: pendingUploadedPlan.unmatched || {},
+            memo: [],
+            fileName: `${pendingUploadedPlan.fileName} (${pendingUploadedPlan.formatUsed})`,
+            version: `${ym}-${Date.now()}`,
+            uploadedAt: `${todayISO()} ${nowTimeStr()}`,
+            source: 'upload'
+          };
+          const st = countPlanStats(state.monthlyPlansByMonth[ym]);
+          pendingUploadedPlan = null;
+          syncActivePlanFieldsForSelectedDate();
+          if (ym === getSelectedMonthKey()) state.viewMode = 'scheduled';
+          saveState();
+          renderAll();
+          showToast(`${ym} 계획표 등록 완료: 총 ${st.days}일, ${st.total}개 점검 저장됨`);
+        });
+      }
+      if (els.btnCancelUploadedPlan) {
+        els.btnCancelUploadedPlan.addEventListener('click', () => {
+          pendingUploadedPlan = null;
+          renderPlanTab();
+        });
+      }
+
+      function copyPlanBetweenMonths(fromYm, toYm) {
+        const src = getMonthPlanEntry(fromYm);
+        if (!src || countPlanStats(src).days === 0) {
+          showToast(`전월(${fromYm}) 등록된 계획표가 없어 복사할 수 없습니다.`, 'warning');
+          return false;
+        }
+        if (!state.monthlyPlansByMonth) state.monthlyPlansByMonth = {};
+        state.monthlyPlansByMonth[toYm] = {
+          plan: cloneObj(src.plan || {}),
+          unmatched: cloneObj(src.unmatched || {}),
+          memo: Array.isArray(src.memo) ? cloneObj(src.memo) : [],
+          fileName: `${fromYm} 일정 복사본 (임시)`,
+          version: `${toYm}-copied`,
+          uploadedAt: `${todayISO()} ${nowTimeStr()}`,
+          source: 'copied'
+        };
+        syncActivePlanFieldsForSelectedDate();
         saveState();
         renderAll();
-        showToast('기본 내장 12월 업무일정표(총 20일, 27개 항목)로 복원되었습니다.');
+        showToast(`${fromYm} 일정을 ${toYm}로 복사했습니다. 정식 엑셀이 나오면 덮어쓰세요.`);
+        return true;
+      }
+
+      if (els.btnCopyPrevMonthPlan) {
+        els.btnCopyPrevMonthPlan.addEventListener('click', () => {
+          const prevYm = getPrevMonthKey(planTargetMonth);
+          copyPlanBetweenMonths(prevYm, planTargetMonth);
+        });
+      }
+      if (els.btnBannerGoUploadNext) {
+        els.btnBannerGoUploadNext.addEventListener('click', () => {
+          const nextYm = els.nextMonthPlanAlertBanner.getAttribute('data-next-ym') || getNextMonthKey(getSelectedMonthKey());
+          planTargetMonth = nextYm;
+          activeTab = 'plan';
+          renderTabs();
+          renderPlanTab();
+          if (window.lucide) lucide.createIcons();
+        });
+      }
+      if (els.btnBannerCopyPrevToNext) {
+        els.btnBannerCopyPrevToNext.addEventListener('click', () => {
+          const nextYm = els.nextMonthPlanAlertBanner.getAttribute('data-next-ym') || getNextMonthKey(getSelectedMonthKey());
+          const prevYm = els.nextMonthPlanAlertBanner.getAttribute('data-prev-ym') || getPrevMonthKey(nextYm);
+          copyPlanBetweenMonths(prevYm, nextYm);
+        });
+      }
+
+      if (els.monthlyPlansList) {
+        els.monthlyPlansList.addEventListener('click', (e) => {
+          const pv = e.target.closest('[data-plan-preview]');
+          if (pv) {
+            const ym = pv.getAttribute('data-plan-preview');
+            state.selectedDate = `${ym}-01`;
+            planTargetMonth = ym;
+            mapperDay = 1;
+            syncActivePlanFieldsForSelectedDate();
+            state.viewMode = 'scheduled';
+            activeTab = 'inspect';
+            saveState();
+            renderAll();
+            showToast(`${ym}-01 일정 미리보기로 이동했습니다.`);
+            return;
+          }
+          const del = e.target.closest('[data-plan-delete]');
+          if (del) {
+            const ym = del.getAttribute('data-plan-delete');
+            if (!confirm(`${ym} 계획표를 삭제하시겠습니까?`)) return;
+            if (state.monthlyPlansByMonth) delete state.monthlyPlansByMonth[ym];
+            syncActivePlanFieldsForSelectedDate();
+            saveState();
+            renderAll();
+            showToast(`${ym} 계획표가 삭제되었습니다.`, 'info');
+          }
+        });
+      }
+
+      if (els.btnExportPlansJson) {
+        els.btnExportPlansJson.addEventListener('click', () => {
+          const payload = {
+            format: 'facility_monthly_plans_v20',
+            exportedAt: `${todayISO()} ${nowTimeStr()}`,
+            monthlyPlansByMonth: state.monthlyPlansByMonth || {}
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `시설관리_월별계획표_공유_${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('월별 계획표 JSON 파일을 내보냈습니다.');
+        });
+      }
+      if (els.inputPlansJson) {
+        els.inputPlansJson.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(String(ev.target.result || '{}'));
+              const incoming = data.monthlyPlansByMonth || (data.plan ? { [data.month || planTargetMonth]: data } : null);
+              if (!incoming || typeof incoming !== 'object') {
+                showToast('유효한 월별 계획표 JSON 형식이 아닙니다.', 'error');
+                return;
+              }
+              if (!state.monthlyPlansByMonth) state.monthlyPlansByMonth = {};
+              let importedCount = 0;
+              Object.keys(incoming).forEach((ym) => {
+                if (/^\d{4}-\d{2}$/.test(ym) && incoming[ym] && incoming[ym].plan) {
+                  state.monthlyPlansByMonth[ym] = cloneObj(incoming[ym]);
+                  importedCount++;
+                }
+              });
+              if (importedCount === 0) {
+                showToast('불러올 수 있는 월별 계획표가 없습니다.', 'warning');
+                return;
+              }
+              syncActivePlanFieldsForSelectedDate();
+              saveState();
+              renderAll();
+              showToast(`JSON 불러오기 완료: ${importedCount}개 월 계획표 병합됨`);
+            } catch (err) {
+              showToast('JSON 파일을 읽는 중 오류가 발생했습니다.', 'error');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+          e.target.value = '';
+        });
+      }
+
+      els.btnRestoreDefaultPlan.addEventListener('click', () => {
+        if (!state.monthlyPlansByMonth) state.monthlyPlansByMonth = {};
+        state.monthlyPlansByMonth[DEFAULT_PLAN_MONTH] = {
+          plan: cloneObj(DEFAULT_MONTHLY_PLAN),
+          unmatched: cloneObj(DEFAULT_PLAN_UNMATCHED),
+          memo: cloneObj(DEFAULT_PLAN_MEMO),
+          fileName: DEFAULT_PLAN_NAME,
+          version: DEFAULT_PLAN_VERSION,
+          uploadedAt: '',
+          source: 'default'
+        };
+        planTargetMonth = DEFAULT_PLAN_MONTH;
+        syncActivePlanFieldsForSelectedDate();
+        if (getSelectedMonthKey() === DEFAULT_PLAN_MONTH) state.viewMode = 'scheduled';
+        saveState();
+        renderAll();
+        showToast('기본 내장 2026-12 업무일정표(총 20일, 27개 항목)로 복원되었습니다.');
       });
       els.btnClearPlan.addEventListener('click', () => {
-        state.monthlyPlan = {};
-        state.planSourceName = '';
-        state.planUnmatched = {};
-        state.viewMode = 'all';
+        if (state.monthlyPlansByMonth && state.monthlyPlansByMonth[planTargetMonth]) {
+          delete state.monthlyPlansByMonth[planTargetMonth];
+        }
+        syncActivePlanFieldsForSelectedDate();
+        if (planTargetMonth === getSelectedMonthKey()) state.viewMode = 'all';
         saveState();
         renderAll();
-        showToast('월간 계획표가 초기화되었습니다.', 'info');
+        showToast(`${planTargetMonth} 계획표가 초기화되었습니다.`, 'info');
       });
 
       els.mapperDaySelect.addEventListener('change', (e) => { mapperDay = parseInt(e.target.value, 10) || 1; renderPlanTab(); });
@@ -4599,22 +5180,23 @@
         const cb = e.target.closest('[data-mapper-item]');
         if (!cb) return;
         const id = Number(cb.getAttribute('data-mapper-item'));
-        if (!state.monthlyPlan) state.monthlyPlan = {};
-        const arr = new Set(state.monthlyPlan[mapperDay] || []);
+        const entry = ensureTargetMonthEntry(planTargetMonth);
+        const arr = new Set(entry.plan[mapperDay] || []);
         if (cb.checked) arr.add(id); else arr.delete(id);
-        state.monthlyPlan[mapperDay] = Array.from(arr).sort((a, b) => a - b);
-        if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
+        entry.plan[mapperDay] = Array.from(arr).sort((a, b) => a - b);
+        syncActivePlanFieldsForSelectedDate();
         saveState(); renderPlanTab(); renderChecklistAndDashboard(); renderTabs();
       });
       els.btnMapperSelectAll.addEventListener('click', () => {
-        if (!state.monthlyPlan) state.monthlyPlan = {};
-        state.monthlyPlan[mapperDay] = ITEMS.map((i) => i.id);
-        if (!state.planSourceName) state.planSourceName = '직접 설정 계획표';
+        const entry = ensureTargetMonthEntry(planTargetMonth);
+        entry.plan[mapperDay] = ITEMS.map((i) => i.id);
+        syncActivePlanFieldsForSelectedDate();
         saveState(); renderPlanTab(); renderChecklistAndDashboard();
       });
       els.btnMapperClearDay.addEventListener('click', () => {
-        if (!state.monthlyPlan) state.monthlyPlan = {};
-        state.monthlyPlan[mapperDay] = [];
+        const entry = ensureTargetMonthEntry(planTargetMonth);
+        entry.plan[mapperDay] = [];
+        syncActivePlanFieldsForSelectedDate();
         saveState(); renderPlanTab(); renderChecklistAndDashboard();
       });
 
