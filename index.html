@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v13)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v21)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -926,8 +926,40 @@
     </div>
   </div>
 
-  <!-- Shared hidden camera/photo input -->
-  <input id="sharedPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+  <!-- Photo Source Chooser Modal (v21: Camera vs Album/PC + Drag & Drop) -->
+  <div id="modalPhotoSourceChooser" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4 no-print">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">사진 첨부 방법 선택</h3>
+          <p id="photoSourceTargetLabel" class="text-[11px] text-slate-500 mt-0.5">현장 촬영 또는 앨범/PC의 저장된 사진(여러 장)을 선택하세요.</p>
+        </div>
+        <button id="btnClosePhotoChooser" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="닫기">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btnChooseCamera" type="button" class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 transition active:scale-[0.98]">
+          <i data-lucide="camera" class="w-6 h-6 text-emerald-600"></i>
+          <span class="text-xs sm:text-sm font-bold">카메라 촬영</span>
+          <span class="text-[10px] text-emerald-700">즉시 찍기</span>
+        </button>
+        <button id="btnChooseAlbum" type="button" class="flex flex-col items-center justify-center gap-1.5 p-4 rounded-xl border-2 border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 transition active:scale-[0.98]">
+          <i data-lucide="images" class="w-6 h-6 text-blue-600"></i>
+          <span class="text-xs sm:text-sm font-bold">앨범 / PC 파일</span>
+          <span class="text-[10px] text-blue-700">여러 장 선택 가능</span>
+        </button>
+      </div>
+      <div id="photoDropZone" class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-center text-[11px] text-slate-600 transition">
+        PC에서는 탐색기에서 사진 파일을 이 영역으로 끌어다 놓아도 됩니다.
+      </div>
+      <button id="btnCancelPhotoChooser" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">취소</button>
+    </div>
+  </div>
+
+  <!-- Dual hidden photo inputs (v21): Camera (capture) vs Album/PC (no capture, multiple) -->
+  <input id="sharedPhotoCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="sharedPhotoAlbumInput" type="file" accept="image/*" multiple class="hidden" />
 
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
@@ -990,8 +1022,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v20_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v21_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -2442,7 +2474,15 @@
         modalSignature: document.getElementById('modalSignature'),
         sigCanvas: document.getElementById('sigCanvas'),
         sigPreviewStrip: document.getElementById('sigPreviewStrip'),
-        sharedPhotoInput: document.getElementById('sharedPhotoInput'),
+        sharedPhotoCameraInput: document.getElementById('sharedPhotoCameraInput'),
+        sharedPhotoAlbumInput: document.getElementById('sharedPhotoAlbumInput'),
+        modalPhotoSourceChooser: document.getElementById('modalPhotoSourceChooser'),
+        photoSourceTargetLabel: document.getElementById('photoSourceTargetLabel'),
+        btnClosePhotoChooser: document.getElementById('btnClosePhotoChooser'),
+        btnCancelPhotoChooser: document.getElementById('btnCancelPhotoChooser'),
+        btnChooseCamera: document.getElementById('btnChooseCamera'),
+        btnChooseAlbum: document.getElementById('btnChooseAlbum'),
+        photoDropZone: document.getElementById('photoDropZone'),
         detailFormTemplateBadge: document.getElementById('detailFormTemplateBadge'),
         btnDetailAddRow: document.getElementById('btnDetailAddRow'),
         detailPrevToggleWrap: document.getElementById('detailPrevToggleWrap'),
@@ -4154,13 +4194,54 @@
         renderDetailFormTable();
       });
 
+      // Photo Source Chooser (v21: Camera vs Album/PC multiple + Drag & Drop)
+      function openPhotoSourceChooser(target, labelText) {
+        activePhotoTarget = target;
+        if (els.photoSourceTargetLabel) {
+          els.photoSourceTargetLabel.textContent = labelText || '현장 촬영 또는 앨범/PC의 저장된 사진(여러 장)을 선택하세요.';
+        }
+        if (els.modalPhotoSourceChooser) {
+          els.modalPhotoSourceChooser.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+      function closePhotoSourceChooser(clearTarget) {
+        if (els.modalPhotoSourceChooser) els.modalPhotoSourceChooser.classList.add('hidden');
+        if (clearTarget) activePhotoTarget = null;
+      }
+
+      if (els.btnClosePhotoChooser) els.btnClosePhotoChooser.addEventListener('click', () => closePhotoSourceChooser(true));
+      if (els.btnCancelPhotoChooser) els.btnCancelPhotoChooser.addEventListener('click', () => closePhotoSourceChooser(true));
+      if (els.modalPhotoSourceChooser) {
+        els.modalPhotoSourceChooser.addEventListener('click', (e) => {
+          if (e.target === els.modalPhotoSourceChooser) closePhotoSourceChooser(true);
+        });
+      }
+      if (els.btnChooseCamera) {
+        els.btnChooseCamera.addEventListener('click', () => {
+          closePhotoSourceChooser(false);
+          if (els.sharedPhotoCameraInput) {
+            els.sharedPhotoCameraInput.value = '';
+            els.sharedPhotoCameraInput.click();
+          }
+        });
+      }
+      if (els.btnChooseAlbum) {
+        els.btnChooseAlbum.addEventListener('click', () => {
+          closePhotoSourceChooser(false);
+          if (els.sharedPhotoAlbumInput) {
+            els.sharedPhotoAlbumInput.value = '';
+            els.sharedPhotoAlbumInput.click();
+          }
+        });
+      }
+
       // Shared camera/photo input handler
       els.checklistContainer.addEventListener('click', (e) => {
         const photoBtn = e.target.closest('[data-item-photo]');
         if (photoBtn) {
-          activePhotoTarget = { kind: 'item', itemId: Number(photoBtn.getAttribute('data-item-photo')) };
-          els.sharedPhotoInput.value = '';
-          els.sharedPhotoInput.click();
+          const itemId = Number(photoBtn.getAttribute('data-item-photo'));
+          openPhotoSourceChooser({ kind: 'item', itemId }, `항목 #${itemId} 사진 첨부 (촬영 또는 앨범/PC 여러 장)`);
           return;
         }
         const delBtn = e.target.closest('[data-item-photo-del]');
@@ -4178,9 +4259,8 @@
       els.detailFormTableWrap.addEventListener('click', (e) => {
         const pBtn = e.target.closest('[data-df-photo]');
         if (pBtn && activeDetailDraft) {
-          activePhotoTarget = { kind: 'detail', rIdx: parseInt(pBtn.getAttribute('data-df-photo'), 10) };
-          els.sharedPhotoInput.value = '';
-          els.sharedPhotoInput.click();
+          const rIdx = parseInt(pBtn.getAttribute('data-df-photo'), 10);
+          openPhotoSourceChooser({ kind: 'detail', rIdx }, `세부 점검표 ${rIdx + 1}번 행 사진 첨부 (촬영 또는 앨범/PC 여러 장)`);
           return;
         }
         const pdBtn = e.target.closest('[data-df-photo-del]');
@@ -4192,6 +4272,65 @@
             renderDetailFormTable();
           }
         }
+      });
+
+      // PC Drag & Drop onto Photo Chooser drop zone
+      if (els.photoDropZone) {
+        ['dragenter', 'dragover'].forEach((evName) => {
+          els.photoDropZone.addEventListener(evName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.photoDropZone.classList.add('border-blue-500', 'bg-blue-50', 'text-blue-800');
+          });
+        });
+        ['dragleave', 'drop'].forEach((evName) => {
+          els.photoDropZone.addEventListener(evName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            els.photoDropZone.classList.remove('border-blue-500', 'bg-blue-50', 'text-blue-800');
+          });
+        });
+        els.photoDropZone.addEventListener('drop', async (e) => {
+          const dropped = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+          if (!dropped.length || !activePhotoTarget) return;
+          const target = activePhotoTarget;
+          closePhotoSourceChooser(false);
+          await processSelectedPhotoFiles(dropped, target);
+        });
+      }
+
+      // Direct Drag & Drop onto detail form rows & main checklist cards
+      function bindDirectRowDrop(container, resolveTargetFn) {
+        if (!container) return;
+        container.addEventListener('dragover', (e) => {
+          const btn = e.target.closest('tr, [data-item-card]') || e.target;
+          if (btn && (btn.querySelector('[data-df-photo]') || btn.querySelector('[data-item-photo]'))) {
+            e.preventDefault();
+            btn.classList.add('ring-2', 'ring-blue-400');
+          }
+        });
+        container.addEventListener('dragleave', (e) => {
+          const btn = e.target.closest('tr, [data-item-card]') || e.target;
+          if (btn) btn.classList.remove('ring-2', 'ring-blue-400');
+        });
+        container.addEventListener('drop', async (e) => {
+          const dropped = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+          if (!dropped.length) return;
+          const host = e.target.closest('tr, [data-item-card]') || e.target;
+          if (host) host.classList.remove('ring-2', 'ring-blue-400');
+          const target = resolveTargetFn(host);
+          if (!target) return;
+          e.preventDefault();
+          await processSelectedPhotoFiles(dropped, target);
+        });
+      }
+      bindDirectRowDrop(els.detailFormTableWrap, (host) => {
+        const pb = host && host.querySelector('[data-df-photo]');
+        return (pb && activeDetailDraft) ? { kind: 'detail', rIdx: parseInt(pb.getAttribute('data-df-photo'), 10) } : null;
+      });
+      bindDirectRowDrop(els.checklistContainer, (host) => {
+        const pb = host && host.querySelector('[data-item-photo]');
+        return pb ? { kind: 'item', itemId: Number(pb.getAttribute('data-item-photo')) } : null;
       });
 
       els.detailFormTableWrap.addEventListener('input', (e) => {
@@ -4218,58 +4357,104 @@
         }
       });
 
-      els.sharedPhotoInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        const target = activePhotoTarget;
-        if (!file || !target) return;
-        try {
-          const dataUrl = await compressImageFile(file, 960, 0.70);
-          const dtNow = state.date || todayISO();
-          const rand = Math.random().toString(36).slice(2, 7);
-          if (target.kind === 'item') {
-            const id = target.itemId;
-            const idbKey = `idb:item:${dtNow}:${id}:${Date.now()}_${rand}`;
-            await idbPutPhoto(idbKey, dataUrl);
-            if (!state.draft[id]) state.draft[id] = { status: '', note: '', photos: [] };
-            if (!Array.isArray(state.draft[id].photos)) state.draft[id].photos = [];
-            state.draft[id].photos.push({
-              idbKey,
-              uploaded: false,
-              status: state.draft[id].status || '정상',
-              label: `항목 ${id}`,
-              createdAt: new Date().toISOString()
-            });
-            saveState();
-            renderChecklistAndDashboard();
-            showToast('사진 즉시 보관 완료 (저장 전 중단돼도 안전 유지)');
-          } else if (target.kind === 'detail' && activeDetailDraft) {
-            const rIdx = target.rIdx;
-            const row = activeDetailDraft.rows[rIdx];
-            if (row) {
-              const fid = activeDetailDraft.formId || 'detail';
-              const idbKey = `idb:detail:${dtNow}:${fid}:${rIdx}:${Date.now()}_${rand}`;
+      async function processSelectedPhotoFiles(fileList, target) {
+        const files = Array.from(fileList || []);
+        if (!files.length || !target) return { added: 0, failed: [] };
+        const MAX_PHOTOS_PER_SLOT = 15;
+        const dtNow = state.selectedDate || todayISO();
+        let added = 0;
+        const failed = [];
+        let limitHit = false;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          if (!file) continue;
+          try {
+            if (file.type && !file.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name || '')) {
+              throw new Error('이미지 파일만 첨부 가능');
+            }
+            if (target.kind === 'item') {
+              const id = target.itemId;
+              if (!state.draft[id]) state.draft[id] = { status: '', note: '', photos: [] };
+              if (!Array.isArray(state.draft[id].photos)) state.draft[id].photos = [];
+              if (state.draft[id].photos.length >= MAX_PHOTOS_PER_SLOT) { limitHit = true; break; }
+            } else if (target.kind === 'detail' && activeDetailDraft) {
+              const row = activeDetailDraft.rows[target.rIdx];
+              if (row && Array.isArray(row.photos) && row.photos.length >= MAX_PHOTOS_PER_SLOT) { limitHit = true; break; }
+            }
+            const dataUrl = await compressImageFile(file, 960, 0.70);
+            const rand = Math.random().toString(36).slice(2, 7);
+            if (target.kind === 'item') {
+              const id = target.itemId;
+              const idbKey = `idb:item:${dtNow}:${id}:${Date.now()}_${i}_${rand}`;
               await idbPutPhoto(idbKey, dataUrl);
-              if (!Array.isArray(row.photos)) row.photos = [];
-              row.photos.push({
+              state.draft[id].photos.push({
                 idbKey,
                 uploaded: false,
-                label: `${fid}#${rIdx + 1}`,
+                status: state.draft[id].status || '정상',
+                label: `항목 ${id}`,
                 createdAt: new Date().toISOString()
               });
-              // 세부점검표 저장 버튼을 누르기 전 전화가 와도 유실되지 않도록 즉시 영구 저장
-              if (!state.detailForms) state.detailForms = {};
-              if (!state.detailForms[dtNow]) state.detailForms[dtNow] = {};
-              state.detailForms[dtNow][fid] = cloneObj(activeDetailDraft);
               saveState();
-              renderDetailFormTable();
-              showToast('사진 증빙 즉시 보관 완료 (저장 전 중단돼도 안전 유지)');
+              added++;
+            } else if (target.kind === 'detail' && activeDetailDraft) {
+              const rIdx = target.rIdx;
+              const row = activeDetailDraft.rows[rIdx];
+              if (row) {
+                const fid = activeDetailDraft.formId || 'detail';
+                const idbKey = `idb:detail:${dtNow}:${fid}:${rIdx}:${Date.now()}_${i}_${rand}`;
+                await idbPutPhoto(idbKey, dataUrl);
+                if (!Array.isArray(row.photos)) row.photos = [];
+                row.photos.push({
+                  idbKey,
+                  uploaded: false,
+                  label: `${fid}#${rIdx + 1}`,
+                  createdAt: new Date().toISOString()
+                });
+                if (!state.detailForms) state.detailForms = {};
+                if (!state.detailForms[dtNow]) state.detailForms[dtNow] = {};
+                state.detailForms[dtNow][fid] = cloneObj(activeDetailDraft);
+                saveState();
+                added++;
+              }
             }
+          } catch (err) {
+            failed.push(file.name || `파일 #${i + 1}`);
           }
-        } catch (err) {
-          showToast((err && err.message) ? err.message : '손상되었거나 읽을 수 없는 사진입니다.', 'error');
+        }
+
+        if (target.kind === 'item') renderChecklistAndDashboard();
+        else if (target.kind === 'detail' && activeDetailDraft) renderDetailFormTable();
+
+        if (added > 0 && failed.length === 0 && !limitHit) {
+          showToast(files.length > 1 ? `사진 ${added}/${files.length}장 추가됨 (기기 즉시 보관)` : '사진 즉시 보관 완료 (저장 전 중단돼도 안전 유지)');
+        } else if (added > 0 && failed.length > 0) {
+          showToast(`사진 ${added}/${files.length}장 추가됨 · 실패 ${failed.length}건 (${failed.join(', ')})`, 'warning');
+        } else if (limitHit) {
+          showToast(`항목당 최대 ${MAX_PHOTOS_PER_SLOT}장까지 첨부 가능합니다 (${added}장 추가됨).`, 'warning');
+        } else if (failed.length > 0) {
+          showToast(`사진 첨부 실패 (${failed.join(', ')}) — 지원되지 않는 형식(예: 구형 브라우저 HEIC)일 수 있습니다.`, 'error');
         }
         activePhotoTarget = null;
-      });
+        return { added, failed };
+      }
+
+      function bindPhotoInputChange(inputEl) {
+        if (!inputEl) return;
+        inputEl.addEventListener('change', async (e) => {
+          const files = e.target.files ? Array.from(e.target.files) : [];
+          const target = activePhotoTarget;
+          try {
+            if (files.length && target) {
+              await processSelectedPhotoFiles(files, target);
+            }
+          } finally {
+            e.target.value = '';
+          }
+        });
+      }
+      bindPhotoInputChange(els.sharedPhotoCameraInput);
+      bindPhotoInputChange(els.sharedPhotoAlbumInput);
 
       // Electronic Signature Pad
       const sigCtx = els.sigCanvas.getContext('2d');
