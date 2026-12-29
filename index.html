@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v21)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v22)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1022,8 +1022,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v21_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v22_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -3802,19 +3802,33 @@
         });
       }
 
+      function getStandardFormNameForItem(itemId) {
+        const numId = Number(itemId);
+        if (!isNaN(numId) && typeof DETAIL_FORMS === 'object' && DETAIL_FORMS) {
+          const keys = Object.keys(DETAIL_FORMS);
+          for (let i = 0; i < keys.length; i++) {
+            const def = DETAIL_FORMS[keys[i]];
+            if (def && Array.isArray(def.linkedItems) && def.linkedItems.indexOf(numId) !== -1 && def.title) {
+              return String(def.title);
+            }
+          }
+        }
+        return '일일점검';
+      }
+
       function buildPhotosAndDetailPayload(dateKey, checkedItemsList) {
         const dayForms = (state.detailForms && state.detailForms[dateKey]) || {};
         const detailRows = [];
         const photos = [];
 
-        // A) 메인 일일 점검 카드에 직접 첨부된 사진 (+ 세부점검_DB 행 생성으로 K열 사진링크 누락 방지)
+        // A) 메인 일일 점검 카드에 직접 첨부된 사진 (v22: 표준 항목 1~17번 → 대응 점검표명 자동 매핑, 없으면 '일일점검')
         (checkedItemsList || []).forEach((it) => {
           const entry = state.draft[it.id] || {};
           const rawArr = Array.isArray(entry.photos) ? entry.photos : [];
           const totalPhotos = rawArr.filter((p) => p && ((typeof p === 'object' && (p.idbKey || p.viewUrl || p.uploaded)) || (typeof p === 'string' && (p.startsWith('data:image/') || p.startsWith('idb:'))))).length;
           if (totalPhotos > 0) {
-            const formName = '일일점검';
-            const rowName = `${it.id}.${it.name}`;
+            const formName = getStandardFormNameForItem(it.id);
+            const rowName = `메인 카드 첨부 (${it.id}.${it.name})`;
             const slotKey = `${formName}|${rowName}`;
             rawArr.forEach((raw, pIdx) => {
               if (!raw) return;
