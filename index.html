@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v23)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v24)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -23,7 +24,7 @@
     }
     .toast-enter { animation: fadeSlideIn 0.2s ease-out forwards; }
 
-    /* Print-ready styling for digitized paper forms */
+    /* Print-ready styling for digitized paper forms & Official Report Modal (v24) */
     .official-report-photo-card {
       break-inside: avoid;
       page-break-inside: avoid;
@@ -32,39 +33,38 @@
       break-inside: avoid;
       page-break-inside: avoid;
     }
+    .official-doc-table thead {
+      display: table-header-group;
+    }
+    .official-doc-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .official-approval-table {
+      border-collapse: collapse;
+      table-layout: fixed;
+      width: 246px;
+    }
+    .official-approval-table th,
+    .official-approval-table td {
+      width: 82px;
+      border: 1px solid #334155;
+      text-align: center;
+      vertical-align: middle;
+    }
     @media print {
-      body.printing-official-report > *:not(#modalOfficialReport) {
-        display: none !important;
-      }
-      body.printing-official-report #modalOfficialReport {
-        position: static !important;
-        inset: auto !important;
-        display: block !important;
+      @page { size: A4 landscape; margin: 9mm 10mm; }
+      html, body {
         background: #ffffff !important;
-        padding: 0 !important;
-        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
       }
-      body.printing-official-report #modalOfficialReport .official-modal-shell {
-        max-width: none !important;
-        width: 100% !important;
-        max-height: none !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        overflow: visible !important;
-      }
-      body.printing-official-report #modalOfficialReport .official-report-photo-card {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-      body.printing-official-report #modalOfficialReport .official-print-break {
-        break-before: page;
-        page-break-before: always;
-      }
-      @page { size: A4 landscape; margin: 10mm; }
-      body * { visibility: hidden !important; }
-      #printArea, #printArea * { visibility: visible !important; }
-      #printArea {
+      /* Default printArea mode */
+      body:not(.printing-official-report) * { visibility: hidden !important; }
+      body:not(.printing-official-report) #printArea,
+      body:not(.printing-official-report) #printArea * { visibility: visible !important; }
+      body:not(.printing-official-report) #printArea {
         position: absolute !important;
         left: 0 !important;
         top: 0 !important;
@@ -76,6 +76,61 @@
         border: none !important;
         max-height: none !important;
         overflow: visible !important;
+      }
+      /* Official Report Modal print mode (v24 fix: explicitly visible!) */
+      body.printing-official-report > *:not(#modalOfficialReport) {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.printing-official-report #modalOfficialReport,
+      body.printing-official-report #modalOfficialReport * {
+        visibility: visible !important;
+      }
+      body.printing-official-report #modalOfficialReport {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+      body.printing-official-report #modalOfficialReport .official-modal-shell {
+        max-width: none !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        margin: 0 !important;
+      }
+      body.printing-official-report #modalOfficialReport #officialReportContent {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+      }
+      body.printing-official-report .official-doc-table thead {
+        display: table-header-group !important;
+      }
+      body.printing-official-report .official-doc-table tr,
+      body.printing-official-report .official-report-photo-card,
+      body.printing-official-report .official-kpi-grid {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      body.printing-official-report .official-print-break {
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+      body.printing-official-report .official-page1-header {
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+      body.printing-official-report .official-photo-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
       }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
@@ -994,6 +1049,30 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
+  <!-- [v24] Official Period Report Fullscreen Preview & Print Modal (placed BEFORE main script) -->
+  <div id="modalOfficialReport" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-start justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="official-modal-shell bg-white rounded-2xl max-w-6xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="no-print sticky top-0 z-20 px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 flex-wrap border-b border-slate-700">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">공식 점검 & 증빙사진 보고서 미리보기 (A4 가로)</h3>
+          <p id="officialModalSub" class="text-[11px] text-slate-300">인쇄 대화상자에서 [PDF로 저장]을 선택하면 결재란·세부표·증빙사진 대지가 포함된 정식 PDF가 생성됩니다.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnDownloadOfficialHtml" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
+            <span>독립 HTML 저장</span>
+          </button>
+          <button id="btnPrintOfficialReportNow" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>인쇄 / PDF 저장</span>
+          </button>
+          <button id="btnCloseOfficialReport" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">닫기</button>
+        </div>
+      </div>
+      <div id="officialReportContent" class="p-4 sm:p-7 space-y-5 bg-white text-slate-900 text-xs"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
       // [관리자 설정] 라이브 Google Apps Script 웹 앱 URL
@@ -1052,8 +1131,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v23_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v24_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v23_state', 'facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -6099,15 +6178,141 @@
         });
       }
 
-      // ===== Official Period Report & Photo Attachment Sheet =====
+      // ===== [v24] Official Period Report, Popup-Free A4 Preview & ExcelJS Engine =====
       const reportStartEl = document.getElementById('reportStartDate');
       const reportEndEl = document.getElementById('reportEndDate');
       const reportShiftEl = document.getElementById('reportShiftFilter');
       const reportFormEl = document.getElementById('reportFormFilter');
       const reportStatusEl = document.getElementById('officialReportStatusText');
       const reportSourceBadge = document.getElementById('officialReportSourceBadge');
-      const modalOfficialReport = document.getElementById('modalOfficialReport');
-      const officialReportContent = document.getElementById('officialReportContent');
+
+      // Lazy DOM getters to guarantee zero null reference even under dynamic layouts
+      function getOfficialModalEl() { return document.getElementById('modalOfficialReport'); }
+      function getOfficialContentEl() { return document.getElementById('officialReportContent'); }
+
+      function getKstNowDateTime() {
+        try {
+          const d = new Date();
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+          }).formatToParts(d);
+          const map = {};
+          parts.forEach((p) => { map[p.type] = p.value; });
+          const hh = map.hour === '24' ? '00' : map.hour;
+          return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
+        } catch (e) {
+          return `${todayISO()} ${nowTimeStr()}`;
+        }
+      }
+
+      function normalizeReportDateKey(val) {
+        if (!val && val !== 0) return '';
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')}`;
+        }
+        const s = String(val).trim();
+        if (!s) return '';
+        let m = s.match(/^(\d{4})[-./\s]+(\d{1,2})[-./\s]+(\d{1,2})/);
+        if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+        }
+        return s;
+      }
+
+      function normalizeReportDateTime(val, fallbackDate) {
+        if (!val && val !== 0) return fallbackDate ? `${normalizeReportDateKey(fallbackDate)}` : '';
+        if (val instanceof Date && !isNaN(val.getTime())) {
+          try {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Asia/Seoul',
+              year: 'numeric', month: '2-digit', day: '2-digit',
+              hour: '2-digit', minute: '2-digit', hour12: false
+            }).formatToParts(val);
+            const map = {};
+            parts.forEach((p) => { map[p.type] = p.value; });
+            const hh = map.hour === '24' ? '00' : map.hour;
+            return `${map.year}-${map.month}-${map.day} ${hh}:${map.minute}`;
+          } catch (e) {
+            return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, '0')}-${String(val.getDate()).padStart(2, '0')} ${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}`;
+          }
+        }
+        const s = String(val).trim();
+        if (!s) return fallbackDate ? `${normalizeReportDateKey(fallbackDate)}` : '';
+        // Already YYYY-MM-DD HH:mm(:ss)
+        let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})[T\s]+(\d{1,2}):(\d{2})/);
+        if (m) {
+          return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')} ${String(m[4]).padStart(2, '0')}:${m[5]}`;
+        }
+        // Korean AM/PM format: 2026. 12. 28 오후 1:18:00
+        m = s.match(/^(\d{4})[-./\s]+(\d{1,2})[-./\s]+(\d{1,2})\.?\s*(오전|오후)\s*(\d{1,2}):(\d{2})/);
+        if (m) {
+          let hh = parseInt(m[5], 10);
+          if (m[4] === '오후' && hh < 12) hh += 12;
+          if (m[4] === '오전' && hh === 12) hh = 0;
+          return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')} ${String(hh).padStart(2, '0')}:${m[6]}`;
+        }
+        // English Date.toString() or ISO
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          return normalizeReportDateTime(parsed, fallbackDate);
+        }
+        return normalizeReportDateKey(s) || s;
+      }
+
+      // Legacy photo/detail form name normalizer (mirrors Code_v33 resolvePhotoDisplayFormName_)
+      function resolveReportFormName(formName, itemName) {
+        const rawForm = String(formName || '').trim();
+        const rawItem = String(itemName || '').trim();
+        if (rawForm === '일일점검' || !rawForm) {
+          const rules = [
+            { kw: /공조실|AHU|FCU/i, target: '공조실 점검표' },
+            { kw: /무정전|UPS/i, target: '무정전 전원장치 점검기록표' },
+            { kw: /발전설비|발전기/i, target: '발전설비 점검기록표' },
+            { kw: /연료전지/i, target: '연료전지 점검표' },
+            { kw: /태양광/i, target: '태양광설비 점검표' },
+            { kw: /배수펌프|펌프교번/i, target: '배수펌프 점검표' },
+            { kw: /저수조/i, target: '저수조 위생점검표' },
+            { kw: /화장실/i, target: '화장실 위생점검표' },
+            { kw: /비상계단|방화문/i, target: '비상계단 및 방화문 점검표' },
+            { kw: /급\/배기|배기휀|급기휀|팬룸/i, target: '급배기휀 점검표' },
+            { kw: /타이머/i, target: '타이머 점검표' },
+            { kw: /방재업무/i, target: '방재업무일지' }
+          ];
+          for (let i = 0; i < rules.length; i++) {
+            if (rules[i].kw.test(rawItem)) return rules[i].target;
+          }
+        }
+        return rawForm || '일일점검';
+      }
+
+      function stripFormSuffix(name) {
+        return String(name || '').replace(/\s+/g, '').replace(/(점검기록표|점검표|기록표|일지|표)$/, '');
+      }
+
+      function matchesReportFormFilter(formFilter, formName, itemName) {
+        if (!formFilter || formFilter === 'all' || formFilter === '전체') return true;
+        const fTrim = String(formFilter).trim();
+        const raw = String(formName || '').trim();
+        const resolved = resolveReportFormName(raw, itemName);
+        if (raw === fTrim || resolved === fTrim) return true;
+        const fBase = stripFormSuffix(fTrim);
+        if (fBase && (stripFormSuffix(raw) === fBase || stripFormSuffix(resolved) === fBase)) return true;
+        return false;
+      }
+
+      function generateOfficialDocNo(startDate, formFilter) {
+        const ym = String(startDate || todayISO()).replace(/[^0-9]/g, '').slice(0, 6) || '202612';
+        const seedStr = `${startDate}|${formFilter || 'all'}|${new Date().getHours()}${new Date().getMinutes()}`;
+        let h = 0;
+        for (let i = 0; i < seedStr.length; i++) {
+          h = ((h * 31) + seedStr.charCodeAt(i)) % 9000;
+        }
+        return `FAC-${ym}-${String(1000 + h).slice(-4)}`;
+      }
 
       function initOfficialReportControls() {
         const dt = state.selectedDate || todayISO();
@@ -6138,7 +6343,6 @@
         const detailRows = [];
         const photoItems = [];
 
-        // Group local records by date|shift
         const byKey = {};
         (state.records || []).forEach((r) => {
           if (startDate && r.date < startDate) return;
@@ -6160,50 +6364,92 @@
             date: first.date,
             shift: first.shift,
             worker: first.worker || state.worker || '',
-            progress: 100,
+            progress: Math.round((list.length / Math.max(1, CHECK_ITEMS.length)) * 100),
             normal, caution, issue,
-            abnormalItems: abn.length ? abn.join('; ') : '특이사항 없음',
-            memo: memoHo.join(' / '),
-            photoLinks: []
+            abnormalItems: abn.join(' | '),
+            memo: memoHo.join(' / ')
           });
+
+          if (!formFilter || formFilter === 'all' || matchesReportFormFilter(formFilter, '일일점검', '')) {
+            list.forEach((rec) => {
+              const resolvedForm = resolveReportFormName('일일점검', rec.itemName);
+              if (!matchesReportFormFilter(formFilter, resolvedForm, rec.itemName)) return;
+              const recPhotos = Array.isArray(rec.photos) ? rec.photos.filter(isValidJpegDataUrl) : [];
+              detailRows.push({
+                date: rec.date,
+                shift: rec.shift,
+                worker: rec.worker || '',
+                formName: resolvedForm,
+                rowName: rec.itemName,
+                location: '',
+                status: rec.status || '정상',
+                results: rec.status || '정상',
+                note: rec.note || '',
+                photoLinks: []
+              });
+              recPhotos.forEach((src, idx) => {
+                photoItems.push({
+                  date: rec.date,
+                  submittedAt: normalizeReportDateTime(rec.updatedAt || rec.createdAt || '', rec.date),
+                  shift: rec.shift,
+                  worker: rec.worker || state.worker || '',
+                  formName: resolvedForm,
+                  rowName: rec.itemName,
+                  loc: '',
+                  status: rec.status || '정상',
+                  note: rec.note || '',
+                  src,
+                  originalUrl: '',
+                  caption: `증빙 #${idx + 1}`
+                });
+              });
+            });
+          }
         });
 
-        // Detail forms + local photos
-        Object.keys(state.detailForms || {}).sort().forEach((dt) => {
-          if (startDate && dt < startDate) return;
-          if (endDate && dt > endDate) return;
-          const dayForms = state.detailForms[dt] || {};
-          Object.keys(dayForms).forEach((fid) => {
-            const def = DETAIL_FORMS[fid];
-            const saved = dayForms[fid];
-            if (!def || !saved) return;
-            const formName = def.hasStairSelector ? `${def.title} (${saved.stair || '1번계단'})` : def.title;
-            if (formFilter && formFilter !== 'all' && formName.indexOf(formFilter) === -1 && def.title !== formFilter) return;
-            const rowMetas = getFormRowMetas(def, saved);
-            saved.rows.forEach((rs, idx) => {
-              const meta = rowMetas[idx] || { name: `항목 ${idx + 1}` };
-              const rowName = def.hasCategoryCol ? `${meta.cat} - ${meta.name}` : meta.name;
+        const dfData = state.detailForms || {};
+        Object.keys(DETAIL_FORMS).forEach((fk) => {
+          const def = DETAIL_FORMS[fk];
+          const formName = def.title;
+          if (!matchesReportFormFilter(formFilter, formName, '')) return;
+          const byDate = dfData[fk] || {};
+          Object.keys(byDate).sort().forEach((dt) => {
+            if (startDate && dt < startDate) return;
+            if (endDate && dt > endDate) return;
+            const entry = byDate[dt] || {};
+            const rowState = entry.rows || {};
+            (def.rows || []).forEach((meta) => {
+              const rowName = meta.label || meta.name || meta.id;
+              const rs = rowState[meta.id] || {};
+              const st = rs.status || '정상';
+              const vals = rs.values || {};
               const resParts = [];
-              let st = '정상';
-              def.cols.forEach((c) => {
-                const v = (rs.values[c.key] || '').trim();
-                if (v) resParts.push(`${c.label}:${v}`);
-                if (c.type === 'status') {
-                  if (v === 'X') st = '이상';
-                  else if (v === '△' && st !== '이상') st = '주의';
+              Object.keys(vals).forEach((vk) => {
+                const v = vals[vk];
+                if (v !== undefined && v !== null && String(v).trim() !== '') {
+                  const colMeta = (def.columns || []).find((c) => c.key === vk);
+                  resParts.push(`${colMeta ? colMeta.label : vk}:${String(v).trim()}`);
                 }
               });
               const note = String(rs.note || '').trim();
               const photos = Array.isArray(rs.photos) ? rs.photos.filter(isValidJpegDataUrl) : [];
               if (resParts.length > 0 || note || photos.length > 0) {
+                const shiftVal = (byKey[`${dt}|주간`] ? '주간' : (byKey[`${dt}|야간`] ? '야간' : (byKey[`${dt}|당직`] ? '당직' : state.shift || '주간')));
+                const workerVal = state.worker || '';
                 detailRows.push({
-                  date: dt, shift: (byKey[`${dt}|주간`] ? '주간' : (byKey[`${dt}|야간`] ? '야간' : (byKey[`${dt}|당직`] ? '당직' : state.shift || '주간'))),
-                  worker: state.worker || '',
+                  date: dt, shift: shiftVal,
+                  worker: workerVal,
                   formName, rowName, location: meta.loc || '', status: st,
                   results: resParts.join(' | '), note, photoLinks: []
                 });
                 photos.forEach((src, pIdx) => {
-                  photoItems.push({ date: dt, shift: state.shift || '주간', formName, rowName, loc: meta.loc || '', note, src, originalUrl: '', caption: `#${pIdx + 1}` });
+                  photoItems.push({
+                    date: dt,
+                    submittedAt: normalizeReportDateTime(rs.updatedAt || '', dt),
+                    shift: shiftVal,
+                    worker: workerVal,
+                    formName, rowName, loc: meta.loc || '', status: st, note, src, originalUrl: '', caption: `증빙 #${pIdx + 1}`
+                  });
                 });
               }
             });
@@ -6219,141 +6465,814 @@
         const shiftFilter = (reportShiftEl && reportShiftEl.value) || 'all';
         const formFilter = (reportFormEl && reportFormEl.value) || 'all';
 
-        if (remoteReportCache && remoteReportCache.startDate === startDate && remoteReportCache.endDate === endDate && remoteReportCache.shift === shiftFilter && remoteReportCache.formName === formFilter) {
+        if (
+          remoteReportCache &&
+          remoteReportCache.startDate === startDate &&
+          remoteReportCache.endDate === endDate &&
+          remoteReportCache.shift === shiftFilter &&
+          remoteReportCache.formName === formFilter
+        ) {
           const photoItems = [];
+          const normalizedDetails = (remoteReportCache.detailRows || []).map((dr) => {
+            const rf = resolveReportFormName(dr.formName, dr.rowName);
+            return Object.assign({}, dr, {
+              date: normalizeReportDateKey(dr.date),
+              formName: rf,
+              status: dr.status || '정상',
+              location: dr.location !== undefined && dr.location !== null ? String(dr.location) : '',
+              results: dr.results !== undefined && dr.results !== null ? String(dr.results) : '',
+              note: dr.note !== undefined && dr.note !== null ? String(dr.note) : '',
+              photoLinks: Array.isArray(dr.photoLinks) ? dr.photoLinks : []
+            });
+          }).filter((dr) => matchesReportFormFilter(formFilter, dr.formName, dr.rowName));
+
           if (Array.isArray(remoteReportCache.photoLedger) && remoteReportCache.photoLedger.length > 0) {
             remoteReportCache.photoLedger.forEach((pl, idx) => {
-              photoItems.push({ date: pl.date, shift: pl.shift, formName: pl.formName, rowName: pl.rowName, loc: pl.worker || '', note: pl.status ? `상태: ${pl.status}` : '', src: pl.thumbUrl || driveThumbFromUrl(pl.viewUrl), originalUrl: pl.viewUrl, caption: `증빙 #${idx + 1}` });
+              const pDate = normalizeReportDateKey(pl.date);
+              const rf = resolveReportFormName(pl.formName, pl.rowName);
+              if (!matchesReportFormFilter(formFilter, rf, pl.rowName)) return;
+              const origUrl = pl.viewUrl || pl.originalUrl || '';
+              photoItems.push({
+                date: pDate,
+                submittedAt: normalizeReportDateTime(pl.submittedAt || '', pDate),
+                shift: pl.shift || '',
+                worker: pl.worker || '',
+                formName: rf,
+                rowName: pl.rowName || '',
+                loc: pl.location || pl.loc || '',
+                status: pl.status || '정상',
+                note: pl.note || '',
+                src: pl.thumbUrl || driveThumbFromUrl(origUrl),
+                originalUrl: origUrl,
+                fileName: pl.fileName || '',
+                caption: `증빙 #${idx + 1}`
+              });
             });
           } else {
-            (remoteReportCache.detailRows || []).forEach((dr) => {
+            normalizedDetails.forEach((dr) => {
               (dr.photoLinks || []).forEach((u, idx) => {
-                photoItems.push({ date: dr.date, shift: dr.shift, formName: dr.formName, rowName: dr.rowName, loc: dr.location || '', note: dr.note || '', src: driveThumbFromUrl(u), originalUrl: u, caption: `Drive #${idx + 1}` });
+                photoItems.push({
+                  date: dr.date,
+                  submittedAt: normalizeReportDateTime('', dr.date),
+                  shift: dr.shift,
+                  worker: dr.worker || '',
+                  formName: dr.formName,
+                  rowName: dr.rowName,
+                  loc: dr.location || '',
+                  status: dr.status || '정상',
+                  note: dr.note || '',
+                  src: driveThumbFromUrl(u),
+                  originalUrl: u,
+                  fileName: '',
+                  caption: `Drive #${idx + 1}`
+                });
               });
             });
           }
-          return { summaryRows: remoteReportCache.summaryRows || [], detailRows: remoteReportCache.detailRows || [], photoItems, source: 'Google 시트 조회 데이터 (증빙사진_대장 연동)' };
+
+          const normalizedSummaries = (remoteReportCache.summaryRows || []).map((r) => Object.assign({}, r, {
+            date: normalizeReportDateKey(r.date),
+            shift: r.shift || '',
+            worker: r.worker || '',
+            progress: Number(r.progress || 0),
+            normal: Number(r.normal || 0),
+            caution: Number(r.caution || 0),
+            issue: Number(r.issue || 0),
+            abnormalItems: r.abnormalItems || '',
+            memo: r.memo || ''
+          }));
+
+          return {
+            summaryRows: normalizedSummaries,
+            detailRows: normalizedDetails,
+            photoItems,
+            source: 'Google 시트 연동 데이터 (증빙사진_대장 매핑 적용)'
+          };
         }
+
         const local = collectLocalReportData(startDate, endDate, shiftFilter, formFilter);
         return Object.assign({}, local, { source: '로컬 기기 저장 데이터' });
       }
 
-      function buildOfficialReportHtml(startDate, endDate, ds) {
+      function formatResultsMultilineHtml(resStr) {
+        const s = String(resStr || '').trim();
+        if (!s) return '-';
+        return s.split(/\s*\|\s*/).map((p) => esc(p.trim())).filter(Boolean).join('<br />');
+      }
+
+      function statusBadgeHtml(st) {
+        const v = String(st || '정상').trim();
+        if (v === '이상') return '<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-weight:700;font-size:10px;background:#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5;">이상</span>';
+        if (v === '주의') return '<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-weight:700;font-size:10px;background:#FEF3C7;color:#B45309;border:1px solid #FCD34D;">주의</span>';
+        return '<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-weight:700;font-size:10px;background:#DCFCE7;color:#15803D;border:1px solid #86EFAC;">정상</span>';
+      }
+
+      function computeReportStats(ds) {
+        const detailTotal = ds.detailRows.length;
+        const sumNormal = ds.summaryRows.reduce((a, r) => a + Number(r.normal || 0), 0);
+        const sumCaution = ds.summaryRows.reduce((a, r) => a + Number(r.caution || 0), 0);
+        const sumIssue = ds.summaryRows.reduce((a, r) => a + Number(r.issue || 0), 0);
+        const detNormal = ds.detailRows.filter((r) => (r.status || '정상') === '정상').length;
+        const detCaution = ds.detailRows.filter((r) => r.status === '주의').length;
+        const detIssue = ds.detailRows.filter((r) => r.status === '이상').length;
+        const useDetail = detailTotal > 0;
+        const total = useDetail ? detailTotal : (sumNormal + sumCaution + sumIssue);
+        const normal = useDetail ? detNormal : sumNormal;
+        const caution = useDetail ? detCaution : sumCaution;
+        const issue = useDetail ? detIssue : sumIssue;
+        const memos = ds.summaryRows.filter((r) => String(r.memo || '').trim() || String(r.abnormalItems || '').trim());
+        const abnRows = ds.detailRows.filter((r) => r.status === '주의' || r.status === '이상');
+        return { total, normal, caution, issue, photoCount: ds.photoItems.length, memoCount: memos.length, abnRows, memos };
+      }
+
+      function buildOfficialReportHtml(startDate, endDate, ds, opts) {
+        const options = opts || {};
+        const shiftFilter = options.shiftFilter || (reportShiftEl && reportShiftEl.value) || 'all';
+        const formFilter = options.formFilter || (reportFormEl && reportFormEl.value) || 'all';
+        const printedAt = getKstNowDateTime();
+        const docNo = generateOfficialDocNo(startDate, formFilter);
+        const stats = computeReportStats(ds);
         const sigs = state.signatures || {};
         const sigCell = (role) => sigs[role]
-          ? `<img src="${sigs[role]}" alt="${role} 서명" class="h-10 mx-auto object-contain" />`
-          : `<span class="text-slate-300 text-[10px]">(미서명)</span>`;
+          ? `<img src="${sigs[role]}" alt="${role} 서명" style="height:40px;max-width:74px;margin:0 auto;object-fit:contain;display:block;" />`
+          : `<span style="color:#CBD5E1;font-size:10px;">(미서명)</span>`;
 
-        const summaryTrs = ds.summaryRows.length
-          ? ds.summaryRows.map((r) => `
-            <tr>
-              <td class="border border-slate-300 px-2 py-1.5 text-center whitespace-nowrap">${esc(r.date)}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center">${esc(r.shift)}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center">${esc(r.worker)}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center">${r.progress}%</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center text-emerald-700 font-bold">${r.normal}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center text-amber-700 font-bold">${r.caution}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-center text-rose-700 font-bold">${r.issue}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-left">${esc(r.abnormalItems || '')}</td>
-              <td class="border border-slate-300 px-2 py-1.5 text-left">${esc(r.memo || '')}</td>
-            </tr>`).join('')
-          : `<tr><td colspan="9" class="border border-slate-300 px-3 py-4 text-center text-slate-400">해당 기간의 요약 기록이 없습니다.</td></tr>`;
+        const uniqueForms = Array.from(new Set(ds.detailRows.map((r) => r.formName).filter(Boolean)));
+        let reportTitle = '시설관리 공식 점검 보고서';
+        if (formFilter && formFilter !== 'all' && formFilter !== '전체') {
+          reportTitle = formFilter;
+        } else if (uniqueForms.length === 1) {
+          reportTitle = uniqueForms[0];
+        } else if (uniqueForms.length > 1) {
+          reportTitle = `시설관리 공식 점검 보고서 (${uniqueForms.length}종)`;
+        }
 
+        const uniqueWorkers = Array.from(new Set(
+          ds.summaryRows.map((r) => r.worker).concat(ds.detailRows.map((r) => r.worker)).filter(Boolean)
+        )).join(', ') || '-';
+        const shiftLabel = (!shiftFilter || shiftFilter === 'all') ? '전체 근무조' : shiftFilter;
+
+        // 2. Highlighted Caution/Issue Summary Table (only when items exist)
+        const abnSection = stats.abnRows.length > 0 ? `
+          <section class="official-print-section" style="margin-top:14px;">
+            <h2 style="font-size:12px;font-weight:700;color:#991B1B;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;padding:5px 10px;border-radius:4px;margin:0 0 6px 0;">
+              이상 · 주의 항목 요약 (${stats.abnRows.length}건) — 우선 확인 대상
+            </h2>
+            <table class="official-doc-table" style="width:100%;border-collapse:collapse;font-size:10px;">
+              <thead>
+                <tr style="background:#7F1D1D;color:#FFFFFF;">
+                  <th style="border:1px solid #991B1B;padding:5px 6px;width:76px;">일자</th>
+                  <th style="border:1px solid #991B1B;padding:5px 6px;width:52px;">근무조</th>
+                  <th style="border:1px solid #991B1B;padding:5px 6px;width:130px;">점검표명</th>
+                  <th style="border:1px solid #991B1B;padding:5px 6px;">장비 / 항목</th>
+                  <th style="border:1px solid #991B1B;padding:5px 6px;width:54px;">상태</th>
+                  <th style="border:1px solid #991B1B;padding:5px 6px;">비고 / 조치사항</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${stats.abnRows.map((r, i) => `
+                  <tr style="background:${i % 2 === 1 ? '#FFFBFB' : '#FFFFFF'};">
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;white-space:nowrap;">${esc(r.date)}</td>
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;">${esc(r.shift)}</td>
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;font-weight:600;">${esc(r.formName)}</td>
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;">${esc(r.rowName)}</td>
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;">${statusBadgeHtml(r.status)}</td>
+                    <td style="border:1px solid #CBD5E1;padding:4px 6px;">${esc(r.note || formatResultsMultilineHtml(r.results).replace(/<br\s*\/?>/g, ', '))}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </section>` : '';
+
+        // 3. Detailed table by form (thead repeats on page 2+, tr break-inside: avoid)
         const detailTrs = ds.detailRows.length
-          ? ds.detailRows.map((r) => {
-            const stCls = r.status === '이상' ? 'text-rose-700 font-bold' : r.status === '주의' ? 'text-amber-700 font-bold' : 'text-emerald-700';
-            return `<tr>
-              <td class="border border-slate-300 px-2 py-1 text-center whitespace-nowrap">${esc(r.date)}</td>
-              <td class="border border-slate-300 px-2 py-1 text-center whitespace-nowrap">${esc(r.shift)}</td>
-              <td class="border border-slate-300 px-2 py-1 font-semibold">${esc(r.formName)}</td>
-              <td class="border border-slate-300 px-2 py-1">${esc(r.rowName)}</td>
-              <td class="border border-slate-300 px-2 py-1 text-center">${esc(r.location || '-')}</td>
-              <td class="border border-slate-300 px-2 py-1 text-center ${stCls}">${esc(r.status)}</td>
-              <td class="border border-slate-300 px-2 py-1">${esc(r.results)}</td>
-              <td class="border border-slate-300 px-2 py-1">${esc(r.note || '')}</td>
-            </tr>`;
-          }).join('')
-          : `<tr><td colspan="8" class="border border-slate-300 px-3 py-4 text-center text-slate-400">해당 기간의 세부 점검표 내역이 없습니다.</td></tr>`;
+          ? ds.detailRows.map((r, i) => `
+            <tr style="background:${i % 2 === 1 ? '#F8FAFC' : '#FFFFFF'};">
+              <td style="border:1px solid #CBD5E1;padding:4px 5px;text-align:center;white-space:nowrap;">${esc(r.date)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 5px;text-align:center;white-space:nowrap;">${esc(r.shift)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 5px;text-align:center;white-space:nowrap;">${esc(r.worker || '-')}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;font-weight:600;color:#0F172A;">${esc(r.formName)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;">${esc(r.rowName)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 5px;text-align:center;white-space:nowrap;">${esc(r.location || '-')}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 5px;text-align:center;">${statusBadgeHtml(r.status)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;line-height:1.45;">${formatResultsMultilineHtml(r.results)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;line-height:1.4;">${esc(r.note || '')}</td>
+            </tr>`).join('')
+          : `<tr><td colspan="9" style="border:1px solid #CBD5E1;padding:18px;text-align:center;color:#94A3B8;">해당 기간의 세부 점검 내역이 없습니다.</td></tr>`;
 
+        // 4. Photo evidence 2-column grid
         const photoGrid = ds.photoItems.length
-          ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${ds.photoItems.map((p) => `
-              <div class="official-report-photo-card border border-slate-300 rounded-lg p-2.5 bg-white space-y-1.5">
-                <div class="flex items-center justify-between text-[10px] text-slate-500">
-                  <span class="font-bold text-slate-800">${esc(p.date)} · ${esc(p.shift)} · ${esc(p.formName)}</span>
-                  <span>${esc(p.caption)}</span>
+          ? `<div class="official-photo-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">${ds.photoItems.map((p, idx) => `
+              <div class="official-report-photo-card" style="border:1px solid #CBD5E1;border-radius:8px;overflow:hidden;background:#FFFFFF;">
+                <div style="display:flex;align-items:center;justify-content:space-between;background:#F1F5F9;border-bottom:1px solid #CBD5E1;padding:5px 8px;font-size:10px;">
+                  <span style="font-weight:700;color:#0F172A;">사진 ${idx + 1}. ${esc(p.formName)}</span>
+                  ${statusBadgeHtml(p.status)}
                 </div>
-                <img src="${esc(p.src)}" alt="${esc(p.rowName)}" class="w-full h-56 object-contain bg-slate-50 rounded border border-slate-200" />
-                <div class="text-[11px] font-semibold text-slate-800">${esc(p.rowName)}${p.loc ? ` (${esc(p.loc)})` : ''}</div>
-                ${p.note ? `<div class="text-[10px] text-slate-600">비고: ${esc(p.note)}</div>` : ''}
-                ${p.originalUrl ? `<a href="${esc(p.originalUrl)}" target="_blank" rel="noopener" class="text-[10px] text-blue-600 underline break-all">${esc(p.originalUrl)}</a>` : ''}
+                <div style="padding:8px;">
+                  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;padding:4px;margin-bottom:6px;text-align:center;">
+                    <img src="${esc(p.src)}" alt="${esc(p.rowName)}" style="width:100%;height:190px;object-fit:contain;display:block;margin:0 auto;" />
+                  </div>
+                  <table style="width:100%;border-collapse:collapse;font-size:9.5px;color:#334155;">
+                    <tr>
+                      <td style="padding:1px 0;width:58px;font-weight:700;color:#64748B;">점검일</td>
+                      <td style="padding:1px 0;">${esc(p.date)}${p.shift ? ` (${esc(p.shift)})` : ''} · 제출: ${esc(normalizeReportDateTime(p.submittedAt || '', p.date))}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:1px 0;font-weight:700;color:#64748B;">근무자</td>
+                      <td style="padding:1px 0;">${esc(p.worker || '-')}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding:1px 0;font-weight:700;color:#64748B;">항목명</td>
+                      <td style="padding:1px 0;font-weight:600;color:#0F172A;">${esc(p.rowName)}${p.loc ? ` (${esc(p.loc)})` : ''}</td>
+                    </tr>
+                    ${p.note ? `<tr><td style="padding:1px 0;font-weight:700;color:#64748B;">비고</td><td style="padding:1px 0;">${esc(p.note)}</td></tr>` : ''}
+                    ${p.originalUrl ? `<tr><td style="padding:1px 0;font-weight:700;color:#64748B;">원본링크</td><td style="padding:1px 0;"><a href="${esc(p.originalUrl)}" target="_blank" rel="noopener" style="color:#1D4ED8;text-decoration:underline;word-break:break-all;">원본 사진 열기</a></td></tr>` : ''}
+                  </table>
+                </div>
               </div>`).join('')}</div>`
-          : `<div class="border border-slate-200 rounded-lg p-5 text-center text-slate-400">첨부된 증빙사진이 없습니다.</div>`;
+          : `<div style="border:1px solid #E2E8F0;border-radius:8px;padding:18px;text-align:center;color:#94A3B8;background:#F8FAFC;">첨부된 증빙사진이 없습니다.</div>`;
+
+        // 5. Handover / memo section
+        const handoverRows = ds.summaryRows.filter((r) => String(r.memo || '').trim() || String(r.abnormalItems || '').trim());
+        const handoverTrs = handoverRows.length
+          ? handoverRows.map((r, i) => `
+            <tr style="background:${i % 2 === 1 ? '#F8FAFC' : '#FFFFFF'};">
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;white-space:nowrap;">${esc(r.date)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;">${esc(r.shift)}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;text-align:center;">${esc(r.worker || '-')}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;">${esc(r.abnormalItems || '-')}</td>
+              <td style="border:1px solid #CBD5E1;padding:4px 6px;">${esc(r.memo || '-')}</td>
+            </tr>`).join('')
+          : `<tr><td colspan="5" style="border:1px solid #CBD5E1;padding:12px;text-align:center;color:#94A3B8;">등록된 특이사항 및 인수인계 사항이 없습니다.</td></tr>`;
 
         return `
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-bold text-slate-900">시설관리 일일/기간 점검 결과 보고서</h1>
-              <p class="text-xs text-slate-600 mt-1">사업소: 센터포인트강남 · 점검 기간: <strong>${esc(startDate)} ~ ${esc(endDate)}</strong></p>
-              <p class="text-[11px] text-slate-500 mt-0.5">출력일시: ${esc(todayISO())} ${esc(nowTimeStr())} · 데이터 출처: ${esc(ds.source)}</p>
+          <div class="official-report-doc" style="font-family:'Noto Sans KR','Malgun Gothic','Inter',sans-serif;color:#0F172A;">
+            <!-- 1페이지 전용 공식 헤더 + 균일 3칸 결재란 -->
+            <div class="official-page1-header" style="margin-bottom:12px;">
+              <div style="display:flex;align-items:stretch;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:260px;background:#0F172A;color:#FFFFFF;border-radius:6px;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;">
+                  <div style="font-size:10px;color:#94A3B8;letter-spacing:0.06em;margin-bottom:4px;">문서번호: ${esc(docNo)} · 사업소: 센터포인트강남</div>
+                  <h1 style="font-size:20px;font-weight:700;margin:0;line-height:1.25;letter-spacing:-0.01em;">${esc(reportTitle)}</h1>
+                </div>
+                <table class="official-approval-table" style="flex-shrink:0;">
+                  <thead>
+                    <tr style="background:#E2E8F0;color:#0F172A;font-size:10.5px;font-weight:700;">
+                      <th style="padding:4px 2px;">담당</th>
+                      <th style="padding:4px 2px;">팀장</th>
+                      <th style="padding:4px 2px;">소장</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style="background:#FFFFFF;">
+                      <td style="height:54px;padding:3px;">${sigCell('담당')}</td>
+                      <td style="height:54px;padding:3px;">${sigCell('팀장')}</td>
+                      <td style="height:54px;padding:3px;">${sigCell('소장')}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:10px;">
+                <tr>
+                  <th style="border:1px solid #CBD5E1;background:#F1F5F9;padding:4px 8px;width:82px;text-align:center;color:#334155;">대상 기간</th>
+                  <td style="border:1px solid #CBD5E1;padding:4px 8px;font-weight:700;">${esc(startDate)} ~ ${esc(endDate)}</td>
+                  <th style="border:1px solid #CBD5E1;background:#F1F5F9;padding:4px 8px;width:70px;text-align:center;color:#334155;">근무조</th>
+                  <td style="border:1px solid #CBD5E1;padding:4px 8px;">${esc(shiftLabel)}</td>
+                  <th style="border:1px solid #CBD5E1;background:#F1F5F9;padding:4px 8px;width:70px;text-align:center;color:#334155;">근무자</th>
+                  <td style="border:1px solid #CBD5E1;padding:4px 8px;">${esc(uniqueWorkers)}</td>
+                  <th style="border:1px solid #CBD5E1;background:#F1F5F9;padding:4px 8px;width:86px;text-align:center;color:#334155;">출력일시(KST)</th>
+                  <td style="border:1px solid #CBD5E1;padding:4px 8px;white-space:nowrap;">${esc(printedAt)}</td>
+                </tr>
+              </table>
             </div>
-            <table class="border-collapse text-[11px] shrink-0">
-              <tr>
-                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">담당</th>
-                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">팀장</th>
-                <th class="border border-slate-400 bg-slate-100 px-3 py-1 w-20">소장</th>
-              </tr>
-              <tr>
-                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('담당')}</td>
-                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('팀장')}</td>
-                <td class="border border-slate-400 h-14 text-center align-middle">${sigCell('소장')}</td>
-              </tr>
-            </table>
+
+            <!-- KPI 요약 카드 -->
+            <div class="official-kpi-grid" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px;">
+              <div style="border:1px solid #CBD5E1;border-top:3px solid #0F172A;border-radius:6px;padding:7px 8px;text-align:center;background:#F8FAFC;">
+                <div style="font-size:9.5px;color:#475569;font-weight:600;">총 점검 건수</div>
+                <div style="font-size:17px;font-weight:700;color:#0F172A;">${stats.total}</div>
+              </div>
+              <div style="border:1px solid #BBF7D0;border-top:3px solid #16A34A;border-radius:6px;padding:7px 8px;text-align:center;background:#F0FDF4;">
+                <div style="font-size:9.5px;color:#15803D;font-weight:600;">정상</div>
+                <div style="font-size:17px;font-weight:700;color:#15803D;">${stats.normal}</div>
+              </div>
+              <div style="border:1px solid #FDE68A;border-top:3px solid #D97706;border-radius:6px;padding:7px 8px;text-align:center;background:#FFFBEB;">
+                <div style="font-size:9.5px;color:#B45309;font-weight:600;">주의</div>
+                <div style="font-size:17px;font-weight:700;color:#B45309;">${stats.caution}</div>
+              </div>
+              <div style="border:1px solid #FECACA;border-top:3px solid #DC2626;border-radius:6px;padding:7px 8px;text-align:center;background:#FEF2F2;">
+                <div style="font-size:9.5px;color:#B91C1C;font-weight:600;">이상</div>
+                <div style="font-size:17px;font-weight:700;color:#B91C1C;">${stats.issue}</div>
+              </div>
+              <div style="border:1px solid #BFDBFE;border-top:3px solid #2563EB;border-radius:6px;padding:7px 8px;text-align:center;background:#EFF6FF;">
+                <div style="font-size:9.5px;color:#1D4ED8;font-weight:600;">첨부사진 수</div>
+                <div style="font-size:17px;font-weight:700;color:#1D4ED8;">${stats.photoCount}</div>
+              </div>
+              <div style="border:1px solid #CBD5E1;border-top:3px solid #64748B;border-radius:6px;padding:7px 8px;text-align:center;background:#F8FAFC;">
+                <div style="font-size:9.5px;color:#475569;font-weight:600;">특이사항 건수</div>
+                <div style="font-size:17px;font-weight:700;color:#334155;">${stats.memoCount}</div>
+              </div>
+            </div>
+
+            ${abnSection}
+
+            <!-- 점검표별 세부 점검 내역 -->
+            <section style="margin-top:14px;">
+              <h2 style="font-size:12px;font-weight:700;color:#0F172A;border-left:4px solid #0F172A;padding-left:8px;margin:0 0 6px 0;">
+                1. 점검표별 세부 점검 내역 (${ds.detailRows.length}행)
+              </h2>
+              <table class="official-doc-table" style="width:100%;border-collapse:collapse;font-size:9.5px;">
+                <thead>
+                  <tr style="background:#0F172A;color:#FFFFFF;">
+                    <th style="border:1px solid #334155;padding:5px 4px;width:68px;">일자</th>
+                    <th style="border:1px solid #334155;padding:5px 4px;width:44px;">근무조</th>
+                    <th style="border:1px solid #334155;padding:5px 4px;width:62px;">근무자</th>
+                    <th style="border:1px solid #334155;padding:5px 5px;width:118px;">점검표명</th>
+                    <th style="border:1px solid #334155;padding:5px 5px;width:130px;">장비 / 항목</th>
+                    <th style="border:1px solid #334155;padding:5px 4px;width:62px;">위치/규격</th>
+                    <th style="border:1px solid #334155;padding:5px 4px;width:48px;">상태</th>
+                    <th style="border:1px solid #334155;padding:5px 6px;">측정치 / 세부결과</th>
+                    <th style="border:1px solid #334155;padding:5px 5px;width:120px;">비고 / 코멘트</th>
+                  </tr>
+                </thead>
+                <tbody>${detailTrs}</tbody>
+              </table>
+            </section>
+
+            <!-- 증빙사진 첨부 대지 (2열 그리드) -->
+            <section class="official-print-break" style="margin-top:16px;">
+              <h2 style="font-size:12px;font-weight:700;color:#0F172A;border-left:4px solid #2563EB;padding-left:8px;margin:0 0 8px 0;">
+                2. 증빙사진 첨부 대지 (${ds.photoItems.length}장)
+              </h2>
+              ${photoGrid}
+            </section>
+
+            <!-- 특이사항 · 인수인계 사항 요약 -->
+            <section class="official-print-section" style="margin-top:16px;">
+              <h2 style="font-size:12px;font-weight:700;color:#0F172A;border-left:4px solid #475569;padding-left:8px;margin:0 0 6px 0;">
+                3. 특이사항 · 인수인계 사항 요약 (${handoverRows.length}건)
+              </h2>
+              <table class="official-doc-table" style="width:100%;border-collapse:collapse;font-size:10px;">
+                <thead>
+                  <tr style="background:#1E293B;color:#FFFFFF;">
+                    <th style="border:1px solid #334155;padding:5px 6px;width:78px;">점검일</th>
+                    <th style="border:1px solid #334155;padding:5px 6px;width:54px;">근무조</th>
+                    <th style="border:1px solid #334155;padding:5px 6px;width:82px;">근무자</th>
+                    <th style="border:1px solid #334155;padding:5px 6px;width:30%;">주의 · 이상 항목</th>
+                    <th style="border:1px solid #334155;padding:5px 6px;">특이사항 / 인수인계 내용</th>
+                  </tr>
+                </thead>
+                <tbody>${handoverTrs}</tbody>
+              </table>
+            </section>
+
+            <!-- 하단 공식 푸터 -->
+            <div style="margin-top:16px;padding-top:6px;border-top:1px solid #CBD5E1;display:flex;justify-content:space-between;font-size:9px;color:#64748B;">
+              <span>문서명: ${esc(reportTitle)} (${esc(docNo)}) · 출처: ${esc(ds.source)}</span>
+              <span>출력일시: ${esc(printedAt)} (KST)</span>
+            </div>
           </div>
-
-          <section class="official-print-section space-y-2">
-            <h2 class="text-sm font-bold text-slate-900">1. 일자별 점검 요약 (${ds.summaryRows.length}건)</h2>
-            <table class="w-full border-collapse text-[11px]">
-              <thead>
-                <tr class="bg-slate-100">
-                  <th class="border border-slate-300 px-2 py-1.5">점검일</th>
-                  <th class="border border-slate-300 px-2 py-1.5">근무조</th>
-                  <th class="border border-slate-300 px-2 py-1.5">근무자</th>
-                  <th class="border border-slate-300 px-2 py-1.5">완료율</th>
-                  <th class="border border-slate-300 px-2 py-1.5">정상</th>
-                  <th class="border border-slate-300 px-2 py-1.5">주의</th>
-                  <th class="border border-slate-300 px-2 py-1.5">이상</th>
-                  <th class="border border-slate-300 px-2 py-1.5">주의·이상 항목</th>
-                  <th class="border border-slate-300 px-2 py-1.5">특이사항 / 인수인계</th>
-                </tr>
-              </thead>
-              <tbody>${summaryTrs}</tbody>
-            </table>
-          </section>
-
-          <section class="space-y-2">
-            <h2 class="text-sm font-bold text-slate-900">2. 세부 점검표 상세 내역 (${ds.detailRows.length}행)</h2>
-            <table class="w-full border-collapse text-[10px]">
-              <thead>
-                <tr class="bg-slate-100">
-                  <th class="border border-slate-300 px-2 py-1">일자</th>
-                  <th class="border border-slate-300 px-2 py-1">근무조</th>
-                  <th class="border border-slate-300 px-2 py-1">점검표명</th>
-                  <th class="border border-slate-300 px-2 py-1">장비 / 항목</th>
-                  <th class="border border-slate-300 px-2 py-1">위치</th>
-                  <th class="border border-slate-300 px-2 py-1">상태</th>
-                  <th class="border border-slate-300 px-2 py-1">측정치 / 세부결과</th>
-                  <th class="border border-slate-300 px-2 py-1">비고</th>
-                </tr>
-              </thead>
-              <tbody>${detailTrs}</tbody>
-            </table>
-          </section>
-
-          <section class="official-print-break space-y-2">
-            <h2 class="text-sm font-bold text-slate-900">3. 증빙사진 첨부 대지 (${ds.photoItems.length}장)</h2>
-            ${photoGrid}
-          </section>
         `;
+      }
+
+      function buildStandalonePrintableHtml(startDate, endDate, ds) {
+        const bodyContent = buildOfficialReportHtml(startDate, endDate, ds);
+        return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>시설관리 공식 점검 보고서 (${esc(startDate)}~${esc(endDate)})</title>
+  <style>
+    body { font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif; margin: 16px; background: #fff; color: #0F172A; }
+    .toolbar { margin-bottom: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+    .toolbar button { padding: 8px 14px; border: 0; border-radius: 6px; background: #0F172A; color: #fff; font-weight: 700; cursor: pointer; }
+    .official-approval-table { border-collapse: collapse; table-layout: fixed; width: 246px; }
+    .official-approval-table th, .official-approval-table td { width: 82px; border: 1px solid #334155; text-align: center; vertical-align: middle; }
+    .official-doc-table thead { display: table-header-group; }
+    .official-doc-table tr, .official-report-photo-card, .official-kpi-grid { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      @page { size: A4 landscape; margin: 9mm 10mm; }
+      html, body { margin: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .toolbar { display: none !important; }
+      .official-print-break { break-before: page !important; page-break-before: always !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar"><button onclick="window.print()">인쇄 / PDF 저장</button></div>
+  ${bodyContent}
+</body>
+</html>`;
+      }
+
+      // ===== ExcelJS Formal Workbook Exporter (with SheetJS Fallback) =====
+      function estimateRowHeight(texts, colChars, minH, lineH) {
+        let maxLines = 1;
+        for (let i = 0; i < texts.length; i++) {
+          const s = String(texts[i] || '');
+          const cap = Math.max(8, colChars[i] || 18);
+          const lines = s.split('\n').reduce((acc, part) => acc + Math.max(1, Math.ceil((part.length * 1.15) / cap)), 0);
+          if (lines > maxLines) maxLines = lines;
+        }
+        return Math.max(minH || 19, Math.min(240, maxLines * (lineH || 14.5) + 6));
+      }
+
+      function applySheetPageSetup(ws, printTitleRow) {
+        ws.pageSetup = {
+          paperSize: 9, // A4
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          margins: { left: 0.35, right: 0.35, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 }
+        };
+        if (printTitleRow) {
+          ws.pageSetup.printTitlesRow = printTitleRow;
+        }
+        ws.views = [{ showGridLines: true }];
+      }
+
+      function addFormalSheetBanner(ws, totalCols, titleText, metaText) {
+        const fontBase = 'Malgun Gothic';
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const apprStart = Math.max(2, totalCols - 2);
+        const titleEnd = apprStart - 1;
+        ws.mergeCells(1, 1, 2, titleEnd);
+        const tCell = ws.getCell(1, 1);
+        tCell.value = titleText;
+        tCell.font = { name: fontBase, size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+        tCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        tCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+
+        const roles = ['담당', '팀장', '소장'];
+        roles.forEach((role, idx) => {
+          const c = apprStart + idx;
+          const h = ws.getCell(1, c);
+          h.value = role;
+          h.font = { name: fontBase, size: 10, bold: true, color: { argb: 'FF0F172A' } };
+          h.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+          h.alignment = { horizontal: 'center', vertical: 'middle' };
+          h.border = thinBorder;
+          const b = ws.getCell(2, c);
+          b.value = '';
+          b.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          b.alignment = { horizontal: 'center', vertical: 'middle' };
+          b.border = thinBorder;
+        });
+        ws.getRow(1).height = 20;
+        ws.getRow(2).height = 36;
+
+        ws.mergeCells(3, 1, 3, totalCols);
+        const mCell = ws.getCell(3, 1);
+        mCell.value = metaText;
+        mCell.font = { name: fontBase, size: 9, color: { argb: 'FF334155' } };
+        mCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+        mCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+        mCell.border = thinBorder;
+        ws.getRow(3).height = 19;
+      }
+
+      function styleStatusCellExcel(cell, status) {
+        const s = String(status || '정상').trim();
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        if (s === '이상') {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+          cell.font = { name: 'Malgun Gothic', size: 9.5, bold: true, color: { argb: 'FFB91C1C' } };
+        } else if (s === '주의') {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          cell.font = { name: 'Malgun Gothic', size: 9.5, bold: true, color: { argb: 'FFB45309' } };
+        } else {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+          cell.font = { name: 'Malgun Gothic', size: 9.5, bold: true, color: { argb: 'FF15803D' } };
+        }
+      }
+
+      async function buildExcelJSWorkbook(startDate, endDate, ds) {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = '시설관리 점검 & 인수인계 시스템 v24';
+        wb.created = new Date();
+        const fontBase = 'Malgun Gothic';
+        const printedAt = getKstNowDateTime();
+        const shiftFilter = (reportShiftEl && reportShiftEl.value) || 'all';
+        const formFilter = (reportFormEl && reportFormEl.value) || 'all';
+        const docNo = generateOfficialDocNo(startDate, formFilter);
+        const sigRoles = ['담당', '팀장', '소장'].filter((r) => state.signatures && state.signatures[r]);
+        const metaLine = `문서번호: ${docNo}  |  기간: ${startDate} ~ ${endDate}  |  근무조: ${shiftFilter === 'all' ? '전체' : shiftFilter}  |  점검표: ${formFilter === 'all' ? '전체' : formFilter}  |  출력일시(KST): ${printedAt}  |  전자서명: ${sigRoles.length ? sigRoles.join('/') : '없음'}`;
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const headerStyle = (cell) => {
+          cell.font = { name: fontBase, size: 9.5, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        };
+
+        // --- Sheet 1: 1.종합요약_보고서 ---
+        const ws1 = wb.addWorksheet('1.종합요약_보고서');
+        ws1.columns = [
+          { width: 14 }, { width: 10 }, { width: 14 }, { width: 12 },
+          { width: 12 }, { width: 12 }, { width: 12 }, { width: 28 }, { width: 32 }
+        ];
+        addFormalSheetBanner(ws1, 9, '시설관리 공식 점검 보고서 (종합요약)', metaLine);
+        applySheetPageSetup(ws1, '9:9');
+
+        const detailLastRow = Math.max(5, 4 + ds.detailRows.length);
+        const photoLastRow = Math.max(5, 4 + ds.photoItems.length);
+        const kpiHeaderRow = ws1.getRow(5);
+        ['총 세부점검(건)', '정상(건)', '주의(건)', '이상(건)', '정상률(%)', '증빙사진(장)', '요약기록(건)', '데이터 출처', '작성자'].forEach((t, i) => {
+          kpiHeaderRow.getCell(i + 1).value = t;
+          headerStyle(kpiHeaderRow.getCell(i + 1));
+        });
+        kpiHeaderRow.height = 22;
+        const kpiValRow = ws1.getRow(6);
+        const hasDetails = ds.detailRows.length > 0;
+        kpiValRow.getCell(1).value = hasDetails ? { formula: `COUNTA('3.점검표별_세부내역'!A5:A${detailLastRow})`, result: ds.detailRows.length } : 0;
+        kpiValRow.getCell(2).value = hasDetails ? { formula: `COUNTIF('3.점검표별_세부내역'!G5:G${detailLastRow},"정상")`, result: ds.detailRows.filter((r) => (r.status || '정상') === '정상').length } : 0;
+        kpiValRow.getCell(3).value = hasDetails ? { formula: `COUNTIF('3.점검표별_세부내역'!G5:G${detailLastRow},"주의")`, result: ds.detailRows.filter((r) => r.status === '주의').length } : 0;
+        kpiValRow.getCell(4).value = hasDetails ? { formula: `COUNTIF('3.점검표별_세부내역'!G5:G${detailLastRow},"이상")`, result: ds.detailRows.filter((r) => r.status === '이상').length } : 0;
+        kpiValRow.getCell(5).value = hasDetails ? { formula: `IFERROR(B6/A6,0)`, result: ds.detailRows.length ? ds.detailRows.filter((r) => (r.status || '정상') === '정상').length / ds.detailRows.length : 0 } : 0;
+        kpiValRow.getCell(5).numFmt = '0.0%';
+        kpiValRow.getCell(6).value = ds.photoItems.length > 0 ? { formula: `COUNTA('4.증빙사진_목록'!A5:A${photoLastRow})`, result: ds.photoItems.length } : 0;
+        kpiValRow.getCell(7).value = ds.summaryRows.length > 0 ? { formula: `COUNTA(A10:A${9 + ds.summaryRows.length})`, result: ds.summaryRows.length } : 0;
+        kpiValRow.getCell(8).value = ds.source;
+        kpiValRow.getCell(9).value = state.worker || '-';
+        for (let c = 1; c <= 9; c++) {
+          const cell = kpiValRow.getCell(c);
+          cell.font = { name: fontBase, size: c <= 7 ? 11 : 9, bold: c <= 7, color: { argb: c === 2 ? 'FF15803D' : c === 3 ? 'FFB45309' : c === 4 ? 'FFB91C1C' : 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        }
+        kpiValRow.height = 26;
+
+        ws1.getRow(8).getCell(1).value = '■ 일자별 점검 요약';
+        ws1.getRow(8).getCell(1).font = { name: fontBase, size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+        const sHdr = ws1.getRow(9);
+        ['점검일', '근무조', '근무자', '완료율(%)', '정상', '주의', '이상', '주의·이상 항목', '특이사항 / 인수인계'].forEach((t, i) => {
+          sHdr.getCell(i + 1).value = t;
+          headerStyle(sHdr.getCell(i + 1));
+        });
+        sHdr.height = 22;
+
+        ds.summaryRows.forEach((r, idx) => {
+          const row = ws1.getRow(10 + idx);
+          const vals = [r.date, r.shift, r.worker, Number(r.progress || 0) / 100, Number(r.normal || 0), Number(r.caution || 0), Number(r.issue || 0), r.abnormalItems || '', r.memo || ''];
+          vals.forEach((v, ci) => {
+            const cell = row.getCell(ci + 1);
+            cell.value = v;
+            cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+            cell.alignment = { horizontal: ci <= 6 ? 'center' : 'left', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+            if (ci === 3) cell.numFmt = '0%';
+          });
+          row.height = estimateRowHeight([r.abnormalItems, r.memo], [26, 30], 20, 14);
+        });
+
+        // Form-by-form dynamic COUNTIFS aggregation
+        const formStartRow = 12 + Math.max(1, ds.summaryRows.length);
+        ws1.getRow(formStartRow).getCell(1).value = '■ 점검표별 집계 (동적 수식)';
+        ws1.getRow(formStartRow).getCell(1).font = { name: fontBase, size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+        const fHdr = ws1.getRow(formStartRow + 1);
+        ['점검표명', '총 건수', '정상', '주의', '이상', '정상률(%)'].forEach((t, i) => {
+          fHdr.getCell(i + 1).value = t;
+          headerStyle(fHdr.getCell(i + 1));
+        });
+        fHdr.height = 21;
+        const formNames = Array.from(new Set(ds.detailRows.map((r) => r.formName).filter(Boolean)));
+        formNames.forEach((fn, i) => {
+          const rn = formStartRow + 2 + i;
+          const row = ws1.getRow(rn);
+          const tot = ds.detailRows.filter((d) => d.formName === fn).length;
+          const nm = ds.detailRows.filter((d) => d.formName === fn && (d.status || '정상') === '정상').length;
+          const ct = ds.detailRows.filter((d) => d.formName === fn && d.status === '주의').length;
+          const is = ds.detailRows.filter((d) => d.formName === fn && d.status === '이상').length;
+          row.getCell(1).value = fn;
+          row.getCell(2).value = { formula: `COUNTIF('3.점검표별_세부내역'!$D$5:$D$${detailLastRow},A${rn})`, result: tot };
+          row.getCell(3).value = { formula: `COUNTIFS('3.점검표별_세부내역'!$D$5:$D$${detailLastRow},A${rn},'3.점검표별_세부내역'!$G$5:$G$${detailLastRow},"정상")`, result: nm };
+          row.getCell(4).value = { formula: `COUNTIFS('3.점검표별_세부내역'!$D$5:$D$${detailLastRow},A${rn},'3.점검표별_세부내역'!$G$5:$G$${detailLastRow},"주의")`, result: ct };
+          row.getCell(5).value = { formula: `COUNTIFS('3.점검표별_세부내역'!$D$5:$D$${detailLastRow},A${rn},'3.점검표별_세부내역'!$G$5:$G$${detailLastRow},"이상")`, result: is };
+          row.getCell(6).value = { formula: `IFERROR(C${rn}/B${rn},0)`, result: tot ? nm / tot : 0 };
+          row.getCell(6).numFmt = '0.0%';
+          for (let c = 1; c <= 6; c++) {
+            const cell = row.getCell(c);
+            cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: i % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+            cell.alignment = { horizontal: c === 1 ? 'left' : 'center', vertical: 'middle' };
+            cell.border = thinBorder;
+          }
+          row.height = 19;
+        });
+
+        // --- Sheet 2: 2.이상주의_조치내역 ---
+        const ws2 = wb.addWorksheet('2.이상주의_조치내역');
+        ws2.columns = [
+          { width: 13 }, { width: 9 }, { width: 13 }, { width: 22 },
+          { width: 26 }, { width: 10 }, { width: 34 }, { width: 26 }
+        ];
+        addFormalSheetBanner(ws2, 8, '이상 · 주의 항목 조치내역', metaLine);
+        applySheetPageSetup(ws2, '4:4');
+        const h2 = ws2.getRow(4);
+        ['일자', '근무조', '근무자', '점검표명', '장비 / 항목', '상태', '세부결과', '비고 / 조치사항'].forEach((t, i) => {
+          h2.getCell(i + 1).value = t; headerStyle(h2.getCell(i + 1));
+        });
+        h2.height = 22;
+        const abnRows = ds.detailRows.filter((r) => r.status === '주의' || r.status === '이상');
+        if (abnRows.length === 0) {
+          ws2.mergeCells(5, 1, 5, 8);
+          const ec = ws2.getCell(5, 1);
+          ec.value = '해당 기간에 주의 또는 이상 항목이 없습니다.';
+          ec.font = { name: fontBase, size: 9.5, color: { argb: 'FF64748B' } };
+          ec.alignment = { horizontal: 'center', vertical: 'middle' };
+          ec.border = thinBorder;
+          ws2.getRow(5).height = 24;
+        } else {
+          abnRows.forEach((r, idx) => {
+            const row = ws2.getRow(5 + idx);
+            const resText = String(r.results || '').split(/\s*\|\s*/).join('\n');
+            [r.date, r.shift, r.worker || '-', r.formName, r.rowName, r.status, resText, r.note || ''].forEach((v, ci) => {
+              const cell = row.getCell(ci + 1);
+              cell.value = v;
+              cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+              cell.alignment = { horizontal: ci <= 2 || ci === 5 ? 'center' : 'left', vertical: 'middle', wrapText: true };
+              cell.border = thinBorder;
+              if (ci === 5) styleStatusCellExcel(cell, r.status);
+            });
+            row.height = estimateRowHeight([r.rowName, resText, r.note], [24, 32, 24], 20, 14);
+          });
+        }
+
+        // --- Sheet 3: 3.점검표별_세부내역 ---
+        const ws3 = wb.addWorksheet('3.점검표별_세부내역');
+        ws3.columns = [
+          { width: 13 }, { width: 9 }, { width: 13 }, { width: 22 },
+          { width: 26 }, { width: 14 }, { width: 10 }, { width: 38 }, { width: 24 }, { width: 24 }
+        ];
+        addFormalSheetBanner(ws3, 10, '점검표별 세부 점검 내역', metaLine);
+        applySheetPageSetup(ws3, '4:4');
+        const h3 = ws3.getRow(4);
+        ['일자', '근무조', '근무자', '점검표명', '장비 / 항목', '위치/규격', '상태', '측정치 / 세부결과', '비고 / 코멘트', '원본사진 링크'].forEach((t, i) => {
+          h3.getCell(i + 1).value = t; headerStyle(h3.getCell(i + 1));
+        });
+        h3.height = 22;
+        ds.detailRows.forEach((r, idx) => {
+          const row = ws3.getRow(5 + idx);
+          const resText = String(r.results || '').split(/\s*\|\s*/).join('\n');
+          const pLink = (r.photoLinks && r.photoLinks.length > 0) ? r.photoLinks[0] : '';
+          [r.date, r.shift, r.worker || '-', r.formName, r.rowName, r.location || '-', r.status || '정상', resText, r.note || '', pLink].forEach((v, ci) => {
+            const cell = row.getCell(ci + 1);
+            if (ci === 9 && pLink) {
+              cell.value = { text: '원본 사진 열기', hyperlink: pLink };
+              cell.font = { name: fontBase, size: 9, color: { argb: 'FF1D4ED8' }, underline: true };
+            } else {
+              cell.value = v;
+              cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+            }
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+            cell.alignment = { horizontal: ci <= 2 || ci === 5 || ci === 6 || ci === 9 ? 'center' : 'left', vertical: 'middle', wrapText: true };
+            cell.border = thinBorder;
+            if (ci === 6) styleStatusCellExcel(cell, r.status);
+          });
+          row.height = estimateRowHeight([r.formName, r.rowName, resText, r.note], [20, 24, 34, 22], 20, 14);
+        });
+
+        // --- Sheet 4: 4.증빙사진_목록 ---
+        const ws4 = wb.addWorksheet('4.증빙사진_목록');
+        ws4.columns = [
+          { width: 8 }, { width: 13 }, { width: 18 }, { width: 9 }, { width: 13 },
+          { width: 22 }, { width: 26 }, { width: 10 }, { width: 28 }
+        ];
+        addFormalSheetBanner(ws4, 9, '증빙사진 첨부 대장 (목록)', metaLine);
+        applySheetPageSetup(ws4, '4:4');
+        const h4 = ws4.getRow(4);
+        ['번호', '점검일', '제출일시(KST)', '근무조', '근무자', '점검표명', '항목명', '상태', '원본사진 링크'].forEach((t, i) => {
+          h4.getCell(i + 1).value = t; headerStyle(h4.getCell(i + 1));
+        });
+        h4.height = 22;
+        if (ds.photoItems.length === 0) {
+          ws4.mergeCells(5, 1, 5, 9);
+          const ec = ws4.getCell(5, 1);
+          ec.value = '첨부된 증빙사진이 없습니다.';
+          ec.font = { name: fontBase, size: 9.5, color: { argb: 'FF64748B' } };
+          ec.alignment = { horizontal: 'center', vertical: 'middle' };
+          ec.border = thinBorder;
+          ws4.getRow(5).height = 24;
+        } else {
+          ds.photoItems.forEach((p, idx) => {
+            const row = ws4.getRow(5 + idx);
+            const subAt = normalizeReportDateTime(p.submittedAt || '', p.date);
+            const url = p.originalUrl || '';
+            [idx + 1, p.date, subAt, p.shift, p.worker || '-', p.formName, p.rowName, p.status || '정상', url].forEach((v, ci) => {
+              const cell = row.getCell(ci + 1);
+              if (ci === 8 && url) {
+                cell.value = { text: '원본 사진 열기', hyperlink: url };
+                cell.font = { name: fontBase, size: 9, color: { argb: 'FF1D4ED8' }, underline: true };
+              } else if (ci === 8) {
+                cell.value = '(로컬 첨부)';
+                cell.font = { name: fontBase, size: 9, color: { argb: 'FF64748B' } };
+              } else {
+                cell.value = v;
+                cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+              }
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+              cell.alignment = { horizontal: ci === 5 || ci === 6 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+              cell.border = thinBorder;
+              if (ci === 7) styleStatusCellExcel(cell, p.status);
+            });
+            row.height = 21;
+          });
+        }
+
+        // --- Sheet 5: 5.인수인계_특이사항 ---
+        const ws5 = wb.addWorksheet('5.인수인계_특이사항');
+        ws5.columns = [
+          { width: 13 }, { width: 10 }, { width: 14 }, { width: 38 }, { width: 44 }
+        ];
+        addFormalSheetBanner(ws5, 5, '인수인계 및 특이사항 요약', metaLine);
+        applySheetPageSetup(ws5, '4:4');
+        const h5 = ws5.getRow(4);
+        ['점검일', '근무조', '근무자', '주의 · 이상 항목', '특이사항 / 인수인계 내용'].forEach((t, i) => {
+          h5.getCell(i + 1).value = t; headerStyle(h5.getCell(i + 1));
+        });
+        h5.height = 22;
+        const memoRows = ds.summaryRows.filter((r) => String(r.memo || '').trim() || String(r.abnormalItems || '').trim());
+        if (memoRows.length === 0) {
+          ws5.mergeCells(5, 1, 5, 5);
+          const ec = ws5.getCell(5, 1);
+          ec.value = '등록된 특이사항 및 인수인계 사항이 없습니다.';
+          ec.font = { name: fontBase, size: 9.5, color: { argb: 'FF64748B' } };
+          ec.alignment = { horizontal: 'center', vertical: 'middle' };
+          ec.border = thinBorder;
+          ws5.getRow(5).height = 24;
+        } else {
+          memoRows.forEach((r, idx) => {
+            const row = ws5.getRow(5 + idx);
+            [r.date, r.shift, r.worker || '-', r.abnormalItems || '-', r.memo || '-'].forEach((v, ci) => {
+              const cell = row.getCell(ci + 1);
+              cell.value = v;
+              cell.font = { name: fontBase, size: 9, color: { argb: 'FF0F172A' } };
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF' } };
+              cell.alignment = { horizontal: ci <= 2 ? 'center' : 'left', vertical: 'middle', wrapText: true };
+              cell.border = thinBorder;
+            });
+            row.height = estimateRowHeight([r.abnormalItems, r.memo], [36, 42], 22, 14.5);
+          });
+        }
+
+        return wb;
+      }
+
+      async function exportOfficialExcelWithExcelJS(startDate, endDate, ds) {
+        if (typeof ExcelJS === 'undefined') {
+          exportOfficialExcelFallback(startDate, endDate, ds);
+          return;
+        }
+        const wb = await buildExcelJSWorkbook(startDate, endDate, ds);
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const a = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = `시설관리_공식점검보고서_${startDate}_${endDate}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('정식 서식 엑셀(.xlsx, 5개 시트) 파일을 내려받았습니다.', 'success');
+      }
+
+      function exportOfficialExcelFallback(startDate, endDate, ds) {
+        if (typeof XLSX === 'undefined') {
+          showToast('엑셀 라이브러리(ExcelJS/SheetJS)가 로드되지 않았습니다.', 'error');
+          return;
+        }
+        const wb = XLSX.utils.book_new();
+        const ws1 = XLSX.utils.json_to_sheet(ds.summaryRows.map((r) => ({
+          '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '완료율(%)': r.progress,
+          '정상': r.normal, '주의': r.caution, '이상': r.issue, '주의·이상 항목': r.abnormalItems, '특이사항/인수인계': r.memo
+        })));
+        const ws2 = XLSX.utils.json_to_sheet(ds.detailRows.map((r) => ({
+          '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '점검표명': r.formName,
+          '장비/항목': r.rowName, '위치': r.location, '상태': r.status, '세부결과': r.results, '비고': r.note,
+          '사진링크': (r.photoLinks || []).join('\n')
+        })));
+        const ws3 = XLSX.utils.json_to_sheet(ds.photoItems.map((p, i) => ({
+          '순번': i + 1, '점검일': p.date, '제출일시(KST)': normalizeReportDateTime(p.submittedAt || '', p.date), '근무조': p.shift, '근무자': p.worker || '-', '점검표명': p.formName,
+          '항목': p.rowName, '상태': p.status || '정상', 'Drive원본링크': p.originalUrl || '(로컬 첨부)'
+        })));
+        XLSX.utils.book_append_sheet(wb, ws1, '1.종합요약_보고서');
+        XLSX.utils.book_append_sheet(wb, ws2, '3.점검표별_세부내역');
+        XLSX.utils.book_append_sheet(wb, ws3, '4.증빙사진_목록');
+        XLSX.writeFile(wb, `시설관리_공식점검보고서_${startDate}_${endDate}.xlsx`);
+        showToast('ExcelJS 미로딩으로 기본 양식 엑셀(.xlsx)을 내려받았습니다.', 'warning');
       }
 
       const btnQuickToday = document.getElementById('btnQuickRangeToday');
@@ -6361,7 +7280,8 @@
       const btnQuickMonth = document.getElementById('btnQuickRangeMonth');
       if (btnQuickToday) btnQuickToday.addEventListener('click', () => {
         const d = todayISO();
-        reportStartEl.value = d; reportEndEl.value = d;
+        if (reportStartEl) reportStartEl.value = d;
+        if (reportEndEl) reportEndEl.value = d;
       });
       if (btnQuickWeek) btnQuickWeek.addEventListener('click', () => {
         const now = new Date();
@@ -6369,14 +7289,16 @@
         const mon = new Date(now); mon.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
         const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
         const fmt = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-        reportStartEl.value = fmt(mon); reportEndEl.value = fmt(sun);
+        if (reportStartEl) reportStartEl.value = fmt(mon);
+        if (reportEndEl) reportEndEl.value = fmt(sun);
       });
       if (btnQuickMonth) btnQuickMonth.addEventListener('click', () => {
         const now = new Date();
         const first = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
         const lastD = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const last = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(lastD).padStart(2, '0')}`;
-        reportStartEl.value = first; reportEndEl.value = last;
+        if (reportStartEl) reportStartEl.value = first;
+        if (reportEndEl) reportEndEl.value = last;
       });
 
       const btnFetchSheetRange = document.getElementById('btnFetchSheetRange');
@@ -6388,10 +7310,10 @@
             showToast('상단 [연동 URL 설정]에서 URL과 보안 암호(PIN)를 먼저 입력해 주세요.', 'warning');
             return;
           }
-          const startDate = reportStartEl.value || todayISO();
-          const endDate = reportEndEl.value || startDate;
-          const shift = reportShiftEl.value || 'all';
-          const formName = reportFormEl.value || 'all';
+          const startDate = (reportStartEl && reportStartEl.value) || todayISO();
+          const endDate = (reportEndEl && reportEndEl.value) || startDate;
+          const shift = (reportShiftEl && reportShiftEl.value) || 'all';
+          const formName = (reportFormEl && reportFormEl.value) || 'all';
           if (reportStatusEl) reportStatusEl.textContent = 'Google 시트에서 기간 데이터를 불러오는 중...';
           try {
             const sep = url.includes('?') ? '&' : '?';
@@ -6413,8 +7335,8 @@
               reportSourceBadge.textContent = 'Google 시트 연동 데이터';
               reportSourceBadge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700';
             }
-            if (reportStatusEl) reportStatusEl.textContent = `시트 조회 완료: 요약 ${remoteReportCache.summaryRows.length}건 · 세부 ${remoteReportCache.detailRows.length}행`;
-            showToast(`시트 데이터 조회 완료 (요약 ${remoteReportCache.summaryRows.length}건 / 세부 ${remoteReportCache.detailRows.length}행)`, 'success');
+            if (reportStatusEl) reportStatusEl.textContent = `시트 조회 완료: 요약 ${remoteReportCache.summaryRows.length}건 · 세부 ${remoteReportCache.detailRows.length}행 · 사진 ${remoteReportCache.photoLedger.length}장`;
+            showToast(`시트 데이터 조회 완료 (요약 ${remoteReportCache.summaryRows.length}건 / 세부 ${remoteReportCache.detailRows.length}행 / 사진 ${remoteReportCache.photoLedger.length}장)`, 'success');
           } catch (err) {
             const reason = classifyFetchError(err);
             if (reportStatusEl) reportStatusEl.textContent = `시트 조회 오류: ${reason}`;
@@ -6426,63 +7348,91 @@
       const btnOpenOfficialReport = document.getElementById('btnOpenOfficialReport');
       if (btnOpenOfficialReport) {
         btnOpenOfficialReport.addEventListener('click', () => {
-          initOfficialReportControls();
-          const startDate = reportStartEl.value || todayISO();
-          const endDate = reportEndEl.value || startDate;
-          const ds = getCurrentReportDataset();
-          officialReportContent.innerHTML = buildOfficialReportHtml(startDate, endDate, ds);
-          modalOfficialReport.classList.remove('hidden');
-          if (window.lucide) lucide.createIcons({ nodes: [modalOfficialReport] });
+          try {
+            initOfficialReportControls();
+            const startDate = (reportStartEl && reportStartEl.value) || todayISO();
+            const endDate = (reportEndEl && reportEndEl.value) || startDate;
+            const ds = getCurrentReportDataset();
+            const modalEl = getOfficialModalEl();
+            const contentEl = getOfficialContentEl();
+            if (!modalEl || !contentEl) {
+              showToast('보고서 미리보기 영역을 찾을 수 없습니다. 페이지를 새로고침해 주세요.', 'error');
+              return;
+            }
+            contentEl.innerHTML = buildOfficialReportHtml(startDate, endDate, ds);
+            modalEl.classList.remove('hidden');
+            modalEl.scrollTop = 0;
+            if (window.lucide) lucide.createIcons({ nodes: [modalEl] });
+          } catch (err) {
+            console.error('[OfficialReport Open Error]', err);
+            showToast(`공식 보고서 열기 오류: ${err && err.message ? err.message : String(err)}`, 'error');
+          }
         });
       }
+
       const btnCloseOfficialReport = document.getElementById('btnCloseOfficialReport');
       if (btnCloseOfficialReport) {
         btnCloseOfficialReport.addEventListener('click', () => {
-          modalOfficialReport.classList.add('hidden');
+          const modalEl = getOfficialModalEl();
+          if (modalEl) modalEl.classList.add('hidden');
           document.body.classList.remove('printing-official-report');
         });
       }
+
       const btnPrintOfficialReportNow = document.getElementById('btnPrintOfficialReportNow');
       if (btnPrintOfficialReportNow) {
         btnPrintOfficialReportNow.addEventListener('click', () => {
-          document.body.classList.add('printing-official-report');
-          setTimeout(() => {
-            window.print();
-            setTimeout(() => document.body.classList.remove('printing-official-report'), 600);
-          }, 120);
+          try {
+            document.body.classList.add('printing-official-report');
+            setTimeout(() => {
+              window.print();
+              setTimeout(() => document.body.classList.remove('printing-official-report'), 800);
+            }, 150);
+          } catch (err) {
+            document.body.classList.remove('printing-official-report');
+            showToast(`인쇄 실행 오류: ${err && err.message ? err.message : String(err)}`, 'error');
+          }
+        });
+      }
+
+      const btnDownloadOfficialHtml = document.getElementById('btnDownloadOfficialHtml');
+      if (btnDownloadOfficialHtml) {
+        btnDownloadOfficialHtml.addEventListener('click', () => {
+          try {
+            initOfficialReportControls();
+            const startDate = (reportStartEl && reportStartEl.value) || todayISO();
+            const endDate = (reportEndEl && reportEndEl.value) || startDate;
+            const ds = getCurrentReportDataset();
+            const docHtml = buildStandalonePrintableHtml(startDate, endDate, ds);
+            const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `시설관리_공식점검보고서_${startDate}_${endDate}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('독립 인쇄용 HTML 파일을 내려받았습니다.', 'success');
+          } catch (err) {
+            showToast(`HTML 저장 오류: ${err && err.message ? err.message : String(err)}`, 'error');
+          }
         });
       }
 
       const btnExportOfficialExcel = document.getElementById('btnExportOfficialExcel');
       if (btnExportOfficialExcel) {
-        btnExportOfficialExcel.addEventListener('click', () => {
-          if (typeof XLSX === 'undefined') {
-            showToast('엑셀 라이브러리(SheetJS)가 로드되지 않았습니다.', 'error');
-            return;
+        btnExportOfficialExcel.addEventListener('click', async () => {
+          try {
+            initOfficialReportControls();
+            const startDate = (reportStartEl && reportStartEl.value) || todayISO();
+            const endDate = (reportEndEl && reportEndEl.value) || startDate;
+            const ds = getCurrentReportDataset();
+            await exportOfficialExcelWithExcelJS(startDate, endDate, ds);
+          } catch (err) {
+            console.error('[OfficialReport Excel Error]', err);
+            showToast(`엑셀 생성 오류: ${err && err.message ? err.message : String(err)}`, 'error');
           }
-          initOfficialReportControls();
-          const startDate = reportStartEl.value || todayISO();
-          const endDate = reportEndEl.value || startDate;
-          const ds = getCurrentReportDataset();
-          const wb = XLSX.utils.book_new();
-          const ws1 = XLSX.utils.json_to_sheet(ds.summaryRows.map((r) => ({
-            '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '완료율(%)': r.progress,
-            '정상': r.normal, '주의': r.caution, '이상': r.issue, '주의·이상 항목': r.abnormalItems, '특이사항/인수인계': r.memo
-          })));
-          const ws2 = XLSX.utils.json_to_sheet(ds.detailRows.map((r) => ({
-            '점검일': r.date, '근무조': r.shift, '근무자': r.worker, '점검표명': r.formName,
-            '장비/항목': r.rowName, '위치': r.location, '상태': r.status, '세부결과': r.results, '비고': r.note,
-            '사진링크': (r.photoLinks || []).join('\n')
-          })));
-          const ws3 = XLSX.utils.json_to_sheet(ds.photoItems.map((p, i) => ({
-            '순번': i + 1, '점검일': p.date, '근무조': p.shift, '점검표명': p.formName,
-            '항목': p.rowName, '위치': p.loc, '비고': p.note, '구분': p.caption, 'Drive원본링크': p.originalUrl || '(로컬 첨부)'
-          })));
-          XLSX.utils.book_append_sheet(wb, ws1, '요약');
-          XLSX.utils.book_append_sheet(wb, ws2, '세부점검내역');
-          XLSX.utils.book_append_sheet(wb, ws3, '증빙사진목록');
-          XLSX.writeFile(wb, `시설관리_공식점검보고서_${startDate}_${endDate}.xlsx`);
-          showToast('기간 보고서 엑셀(.xlsx) 파일을 내려받았습니다.', 'success');
         });
       }
 
@@ -6735,24 +7685,5 @@
 
   </script>
 
-  <!-- Official Period Report Print Modal -->
-  <div id="modalOfficialReport" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-start justify-center p-2 sm:p-5 overflow-y-auto">
-    <div class="official-modal-shell bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-      <div class="no-print px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <h3 class="text-sm sm:text-base font-bold">공식 점검표 & 증빙사진 보고서 미리보기</h3>
-          <p id="officialModalSub" class="text-[11px] text-slate-300">인쇄 대화상자에서 [PDF로 저장]을 선택하면 사진 포함 공식 보고서 PDF가 생성됩니다.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btnPrintOfficialReportNow" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition">
-            <i data-lucide="printer" class="w-4 h-4"></i>
-            <span>인쇄 / PDF 저장</span>
-          </button>
-          <button id="btnCloseOfficialReport" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">닫기</button>
-        </div>
-      </div>
-      <div id="officialReportContent" class="p-5 sm:p-7 space-y-6 bg-white text-slate-900 text-xs"></div>
-    </div>
-  </div>
 </body>
 </html>
