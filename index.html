@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v26)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v27)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -831,18 +831,23 @@
       <div class="no-print px-4 sm:px-5 py-2 bg-indigo-50/70 border-b border-indigo-100 flex flex-col gap-1.5 shrink-0">
         <div class="flex flex-wrap items-center gap-2">
           <label for="detailCommonLocation" class="text-[11px] font-bold text-indigo-900 shrink-0">공통 위치 / 규격:</label>
-          <input id="detailCommonLocation" type="text" list="recentLocationDatalist" placeholder="예: 옥상, B1 기계실, 91.875kW (비워두면 설비 기본값 자동 적용)" class="flex-1 min-w-[180px] px-2.5 py-1 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="detailCommonLocation" type="text" list="recentLocationDatalist" placeholder="예: 옥상, B1 방재실, B6 기계실, 91.875kW (비워두면 설비 기본값 자동 적용)" class="flex-1 min-w-[180px] px-2.5 py-1 text-xs bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <button id="btnApplyCommonLocation" type="button" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">전체 항목 적용</button>
         </div>
         <div id="detailQuickLocChips" class="flex flex-wrap items-center gap-1">
           <span class="text-[10px] text-indigo-700 font-semibold mr-0.5">빠른 선택:</span>
           <button type="button" data-quick-loc="옥상" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">옥상</button>
           <button type="button" data-quick-loc="외곽" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">외곽</button>
-          <button type="button" data-quick-loc="B1 기계실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B1 기계실</button>
-          <button type="button" data-quick-loc="B2 전기실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B2 전기실</button>
-          <button type="button" data-quick-loc="B3 발전기실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B3 발전기실</button>
-          <button type="button" data-quick-loc="옥상/기계실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">옥상/기계실</button>
           <button type="button" data-quick-loc="전 층" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">전 층</button>
+          <button type="button" data-quick-loc="B1 방재실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B1 방재실</button>
+          <button type="button" data-quick-loc="B1 공조실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B1 공조실</button>
+          <button type="button" data-quick-loc="B2 휀룸" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B2 휀룸</button>
+          <button type="button" data-quick-loc="B3 지하주차장" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B3 지하주차장</button>
+          <button type="button" data-quick-loc="B6 기계실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B6 기계실</button>
+          <button type="button" data-quick-loc="B6 발전기실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B6 발전기실</button>
+          <button type="button" data-quick-loc="B6 수변전실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B6 수변전실</button>
+          <button type="button" data-quick-loc="B6 정화조실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B6 정화조실</button>
+          <button type="button" data-quick-loc="B6 우수조실" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-100">B6 우수조실</button>
         </div>
       </div>
 
@@ -1223,8 +1228,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v26_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v25_state', 'facility_v24_state', 'facility_v23_state', 'facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v27_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v26_state', 'facility_v25_state', 'facility_v24_state', 'facility_v23_state', 'facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -6340,21 +6345,31 @@
       function getOfficialModalEl() { return document.getElementById('modalOfficialReport'); }
       function getOfficialContentEl() { return document.getElementById('officialReportContent'); }
 
-      // ==================== [v26] 위치 / 규격 자동완성 · 공통 상속 · 설비 기본값 엔진 ====================
-      const RECENT_LOC_KEY = 'facility_recent_locs_v26';
-      const DEFAULT_QUICK_LOCS = ['옥상', '외곽', 'B1 기계실', 'B2 전기실', 'B3 발전기실', '옥상/기계실', '전 층'];
+      // ==================== [v27] 실제 건물 층별 위치 / 규격 자동완성 · 공통 상속 · 설비 기본값 엔진 ====================
+      const RECENT_LOC_KEY = 'facility_recent_locs_v27';
+      const BANNED_LEGACY_LOCS = new Set(['B1 기계실', 'B2 전기실', 'B3 발전기실', 'B2 기계실', '옥상/기계실']);
+      const DEFAULT_QUICK_LOCS = [
+        '옥상', '외곽', '전 층',
+        'B1 공조실', 'B1 방재실', 'B1 주방', 'B1 세척실', 'B1 식당', 'B1 화장실(남/여)',
+        'B1 EPS', 'B1 PS', 'B1 엘리베이터홀(중앙)', 'B1 엘리베이터홀(7호기)',
+        'B2 휀룸', 'B2 스튜디오', 'B2 웰니스센터', 'B2 EPS', 'B2 PS', 'B2 샤워실', 'B2 관리실', 'B2 미화휴게실',
+        'B3 지하주차장', 'B3 프리액션실', 'B3 휴게실', 'B3 PS실', 'B3 택배보관실', 'B3 FAAL창고',
+        'B6 기계실', 'B6 정화조실', 'B6 발전기실', 'B6 수변전실', 'B6 우수조실'
+      ];
 
       function loadRecentLocations() {
         try {
           const raw = localStorage.getItem(RECENT_LOC_KEY);
           const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string' && x.trim()) : [];
+          return Array.isArray(arr)
+            ? arr.filter((x) => typeof x === 'string' && x.trim() && !BANNED_LEGACY_LOCS.has(x.trim()))
+            : [];
         } catch (e) { return []; }
       }
 
       function rememberLocation(val) {
         const clean = String(val || '').trim();
-        if (!clean) return;
+        if (!clean || BANNED_LEGACY_LOCS.has(clean)) return;
         try {
           const prev = loadRecentLocations().filter((x) => x !== clean);
           prev.unshift(clean);
@@ -6391,33 +6406,34 @@
         }
         if (/연료전지|fuelcell/i.test(f)) return 'PEMFC 1~4호기';
         if (/태양광|solar/i.test(f)) return '91.875kW';
-        if (/무정전|UPS|ups/i.test(f)) return '방재실/UPS실';
+        if (/무정전|UPS|ups/i.test(f)) return 'B6 수변전실';
         if (/배수펌프|pump$/i.test(f)) {
-          if (/정화조/.test(r)) return '정화조(B6)';
-          if (/주방/.test(r)) return '주방';
+          if (/정화조/.test(r)) return 'B6 정화조실';
+          if (/우수조/.test(r)) return 'B6 우수조실';
+          if (/주방/.test(r)) return 'B1 주방';
           if (/근생/.test(r)) return '근생';
           return 'B6 기계실';
         }
-        if (/발전설비|발전기|generator/i.test(f)) return 'B3 발전기실';
-        if (/저수조|watertank/i.test(f)) return '지하 저수조실';
+        if (/발전설비|발전기|generator/i.test(f)) return 'B6 발전기실';
+        if (/저수조|watertank/i.test(f)) return '저수조실';
         if (/화장실|restroom/i.test(f)) return '전 층 화장실';
-        if (/방재업무|firelog/i.test(f)) return '방재실';
+        if (/방재업무|firelog/i.test(f)) return 'B1 방재실';
         if (/비상계단|방화문|stair/i.test(f)) return '전 층 비상계단';
-        if (/급\s*\/?\s*배기|fan/i.test(f)) return '옥탑/지하 기계실';
+        if (/급\s*\/?\s*배기|fan/i.test(f)) return '';
         if (/타이머|timer/i.test(f)) return '분전함/제어PC';
-        if (/수변전|substation/i.test(f)) return 'B2 전기실';
-        if (/보일러|난방|boiler/i.test(f)) return 'B2 기계실';
+        if (/수변전|전기|substation/i.test(f)) return 'B6 수변전실';
+        if (/보일러|난방|boiler/i.test(f)) return 'B6 기계실';
         if (/정화조실|septic/i.test(f)) return 'B6 정화조실';
         if (/가스정압기|gasreg/i.test(f)) return '외곽 가스정압기실';
         if (/소화기|소화전|유수검지|방화스크린|hydrant|extinguisher|alarmvalve|firescreen/i.test(f)) return '전 층';
         if (/조명|lighting/i.test(f)) return '공용부/전 층';
         if (/동파취약|freeze/i.test(f)) return '옥외/지하 배관';
         if (/시스템도어|system_door/i.test(f)) return '1층 출입구';
-        if (/펌프교번|pump_cycle/i.test(f)) return '기계실';
-        if (/방재실|control_room/i.test(f)) return '방재실';
-        if (/기계실|mech_/i.test(f)) return '기계실';
+        if (/펌프교번|pump_cycle/i.test(f)) return 'B6 기계실';
+        if (/방재실|control_room/i.test(f)) return 'B1 방재실';
+        if (/기계실|mech_/i.test(f)) return 'B6 기계실';
         if (/제설|snow/i.test(f)) return '외곽/창고';
-        if (/에너지검침|energy/i.test(f)) return '기계/전기실';
+        if (/에너지검침|energy/i.test(f)) return 'B6 기계실/수변전실';
         if (/옥상/.test(combined)) return '옥상';
         if (/외곽/.test(combined)) return '외곽';
         return '';
@@ -6425,9 +6441,9 @@
 
       function resolveReportLocation(formName, rowName, rawLocation, fallbackLoc) {
         const direct = String(rawLocation || '').trim();
-        if (direct && direct !== '-') return direct;
+        if (direct && direct !== '-' && !BANNED_LEGACY_LOCS.has(direct)) return direct;
         const fb = String(fallbackLoc || '').trim();
-        if (fb && fb !== '-') return fb;
+        if (fb && fb !== '-' && !BANNED_LEGACY_LOCS.has(fb)) return fb;
         return resolveDefaultLocationSpec(formName, rowName, '') || '';
       }
 
@@ -7198,7 +7214,7 @@
 
       async function buildExcelJSWorkbook(startDate, endDate, ds) {
         const wb = new ExcelJS.Workbook();
-        wb.creator = '시설관리 점검 & 인수인계 시스템 v26';
+        wb.creator = '시설관리 점검 & 인수인계 시스템 v27';
         wb.created = new Date();
         const fontBase = 'Malgun Gothic';
         const printedAt = getKstNowDateTime();
