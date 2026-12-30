@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>시설관리 점검 & 인수인계 시스템 (v24)</title>
+  <title>시설관리 점검 & 인수인계 시스템 (v25)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -53,31 +53,97 @@
       vertical-align: middle;
     }
     @media print {
-      @page { size: A4 landscape; margin: 9mm 10mm; }
+      @page { size: A4 landscape; margin: 0mm !important; }
       html, body {
         background: #ffffff !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        position: static !important;
+        margin: 0 !important;
+        padding: 0 !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
       }
-      /* Default printArea mode */
-      body:not(.printing-official-report) * { visibility: hidden !important; }
-      body:not(.printing-official-report) #printArea,
-      body:not(.printing-official-report) #printArea * { visibility: visible !important; }
-      body:not(.printing-official-report) #printArea {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
+      /* Hide empty input/textarea placeholders such as "비고..." on printed paper */
+      input::placeholder,
+      textarea::placeholder {
+        color: transparent !important;
+        opacity: 0 !important;
+      }
+      /* Default individual form print mode (#modalDetailForm -> #printArea -> all 12+ forms) */
+      body:not(.printing-official-report) > *:not(#modalDetailForm) {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body:not(.printing-official-report) #modalDetailForm,
+      body:not(.printing-official-report) #modalDetailForm * {
+        visibility: visible !important;
+      }
+      body:not(.printing-official-report) #modalDetailForm,
+      body:not(.printing-official-report) .modal,
+      body:not(.printing-official-report) .modal-overlay,
+      body:not(.printing-official-report) .modal-dialog,
+      body:not(.printing-official-report) .modal-body,
+      body:not(.printing-official-report) .form-modal-body,
+      body:not(.printing-official-report) .detail-form-body,
+      body:not(.printing-official-report) .print-area,
+      body:not(.printing-official-report) .firelog-print-host {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
         width: 100% !important;
-        background: #fff !important;
+        max-width: none !important;
+        margin: 0 !important;
         padding: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        border: none !important;
+        transform: none !important;
+      }
+      body:not(.printing-official-report) #printArea {
+        position: static !important;
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 8mm 10mm !important;
         margin: 0 !important;
         box-shadow: none !important;
         border: none !important;
-        max-height: none !important;
-        overflow: visible !important;
+        border-radius: 0 !important;
       }
-      /* Official Report Modal print mode (v24 fix: explicitly visible!) */
+      body:not(.printing-official-report) #printArea table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+      }
+      body:not(.printing-official-report) #printArea thead {
+        display: table-header-group !important;
+      }
+      body:not(.printing-official-report) #printArea tbody {
+        display: table-row-group !important;
+      }
+      body:not(.printing-official-report) #printArea tr {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      body:not(.printing-official-report) #printArea .overflow-x-auto,
+      body:not(.printing-official-report) #printArea .overflow-y-auto,
+      body:not(.printing-official-report) #printArea .overflow-hidden {
+        overflow: visible !important;
+        max-height: none !important;
+        height: auto !important;
+      }
+      /* Official Report Modal print mode */
       body.printing-official-report > *:not(#modalOfficialReport) {
         display: none !important;
         visibility: hidden !important;
@@ -94,10 +160,14 @@
         padding: 0 !important;
         margin: 0 !important;
         overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
       }
       body.printing-official-report #modalOfficialReport .official-modal-shell {
+        position: static !important;
         max-width: none !important;
         width: 100% !important;
+        height: auto !important;
         max-height: none !important;
         box-shadow: none !important;
         border: none !important;
@@ -106,9 +176,10 @@
         margin: 0 !important;
       }
       body.printing-official-report #modalOfficialReport #officialReportContent {
-        padding: 0 !important;
+        padding: 8mm 10mm !important;
         margin: 0 !important;
         background: #ffffff !important;
+        overflow: visible !important;
       }
       body.printing-official-report .official-doc-table thead {
         display: table-header-group !important;
@@ -833,7 +904,7 @@
 
       <!-- Footer -->
       <div class="no-print px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-        <span id="detailFormSummaryPreview" class="text-xs text-slate-600 font-medium truncate"></span>
+        <div class="min-w-0"><span id="detailFormSummaryPreview" class="block text-xs text-slate-600 font-medium truncate"></span><span class="no-print block text-[10px] text-slate-400">인쇄 팁: [설정 더보기] → [머리글 및 바닥글] 체크 해제</span></div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="btnCancelDetailForm" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200 transition">닫기</button>
           <button id="btnSaveDetailForm" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition active:scale-[0.98]">
@@ -1056,6 +1127,7 @@
         <div>
           <h3 class="text-sm sm:text-base font-bold">공식 점검 & 증빙사진 보고서 미리보기 (A4 가로)</h3>
           <p id="officialModalSub" class="text-[11px] text-slate-300">인쇄 대화상자에서 [PDF로 저장]을 선택하면 결재란·세부표·증빙사진 대지가 포함된 정식 PDF가 생성됩니다.</p>
+          <p class="no-print text-[10px] text-amber-300 mt-0.5">팁: 인쇄 창 [설정 더보기] → [머리글 및 바닥글] 체크 해제 시 하단 URL이 완전히 사라집니다.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnDownloadOfficialHtml" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
@@ -1131,8 +1203,8 @@
         "※ 동절기 한파 특보 시 동파취약지역 수시 순찰 및 제설작업 실시"
       ];
 
-      const STORAGE_KEY = 'facility_v24_state';
-      const LEGACY_STORAGE_KEYS = ['facility_v23_state', 'facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
+      const STORAGE_KEY = 'facility_v25_state';
+      const LEGACY_STORAGE_KEYS = ['facility_v24_state', 'facility_v23_state', 'facility_v22_state', 'facility_v21_state', 'facility_v20_state', 'facility_v19_state', 'facility_v18_state', 'facility_v17_state', 'facility_v16_state', 'facility_v15_state', 'facility_v14_state', 'facility_v13_state', 'facility_v12_state', 'facility_v11_state', 'facility_v10_state', 'facility_v9_state', 'facility_v8_state'];
       const SYNC_QUEUE_KEY = 'facility_sync_queue_v18';
       const LEGACY_SYNC_QUEUE_KEYS = ['facility_sync_queue_v17'];
       const IDB_NAME = 'facility_photos_idb_v17';
@@ -6608,7 +6680,11 @@
         }
 
         const uniqueWorkers = Array.from(new Set(
-          ds.summaryRows.map((r) => r.worker).concat(ds.detailRows.map((r) => r.worker)).filter(Boolean)
+          ds.summaryRows.map((r) => r.worker)
+            .concat(ds.detailRows.map((r) => r.worker))
+            .flatMap((w) => String(w || '').split(','))
+            .map((w) => w.trim())
+            .filter(Boolean)
         )).join(', ') || '-';
         const shiftLabel = (!shiftFilter || shiftFilter === 'all') ? '전체 근무조' : shiftFilter;
 
@@ -6849,8 +6925,9 @@
     .official-doc-table thead { display: table-header-group; }
     .official-doc-table tr, .official-report-photo-card, .official-kpi-grid { break-inside: avoid; page-break-inside: avoid; }
     @media print {
-      @page { size: A4 landscape; margin: 9mm 10mm; }
-      html, body { margin: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      @page { size: A4 landscape; margin: 0mm !important; }
+      html, body { margin: 0; padding: 8mm 10mm; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      input::placeholder, textarea::placeholder { color: transparent !important; }
       .toolbar { display: none !important; }
       .official-print-break { break-before: page !important; page-break-before: always !important; }
     }
@@ -6952,7 +7029,7 @@
 
       async function buildExcelJSWorkbook(startDate, endDate, ds) {
         const wb = new ExcelJS.Workbook();
-        wb.creator = '시설관리 점검 & 인수인계 시스템 v24';
+        wb.creator = '시설관리 점검 & 인수인계 시스템 v25';
         wb.created = new Date();
         const fontBase = 'Malgun Gothic';
         const printedAt = getKstNowDateTime();
